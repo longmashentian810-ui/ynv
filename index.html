@@ -225,10 +225,10 @@ function settle(index){
   winner=state.players.reduce((best,p,i)=>i!==index&&scores[i]<=caller&&(best<0||scores[i]<scores[best])?i:best,-1);
  }
  const amount=(Math.max(...scores)-Math.min(...scores))*state.rate*((reflected||tenhou)?2:1);
- // The winner cannot be charged. Only the highest-scoring non-winner(s) pay.
+ // On a return, the declarer alone pays. Otherwise highest non-winner(s) pay.
  // Tied highest totals share the payment, with random 50-point remainders.
  const maxLoserScore=Math.max(...scores.filter((_,i)=>i!==winner));
- const payers=scores.map((score,i)=>i!==winner&&score===maxLoserScore?i:-1).filter(i=>i>=0);
+ const payers=reflected?[index]:scores.map((score,i)=>i!==winner&&score===maxLoserScore?i:-1).filter(i=>i>=0);
  const losses=splitLosses(amount,payers.length);
  const deltas=state.players.map(()=>0);
  payers.forEach((playerIndex,i)=>{deltas[playerIndex]=-losses[i];});
@@ -412,7 +412,7 @@ if(create)await shareInvite(true);if(resume)notice('前回のルームに復帰�
 }catch(e){notice('接続できません: '+e.message);room=null;}}
 function code(){const n=new Uint32Array(1);crypto.getRandomValues(n);return String(n[0]%1000000).padStart(6,'0')}
 $('create').onclick=()=>joinRoom(code(),true);$('join').onclick=()=>joinRoom($('roomCode').value,false);
-$('startGame').onclick=async()=>{try{if(!host)throw Error('ホストだけが開始できます');const players=Object.entries(members).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>5)throw Error('2〜5人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}state=initialGame(players,1,null,null,Number(publicState?.baseRate||50));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}};
+$('startGame').onclick=async()=>{try{if(!host)throw Error('ホストだけが開始できます');const players=Object.entries(members).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>5)throw Error('2〜5人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}const firstStarterUid=players[Math.floor(Math.random()*players.length)].uid;state=initialGame(players,1,null,firstStarterUid,Number(publicState?.baseRate||50));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}};
 async function sendAction(a){if(!room||!publicState)return;try{await push(path('actions/'+uid),a);}catch(e){notice('操作送信に失敗: '+e.message)}}
 $('discard').onclick=()=>{const indices=[...selected];const cards=indices.map(i=>ownHand[i]);if(!valid(cards)){notice('捨てる組み合わせが不正です');return}sendAction({type:'discard',indices});selected.clear()};$('drawDeck').onclick=()=>sendAction({type:'draw',source:'deck'});$('drawFace').onclick=()=>sendAction({type:'draw',source:'face'});$('yaniv').onclick=()=>sendAction({type:'yaniv'});
 function allPlayersAcknowledged(){return Boolean(state?.status==='done'&&state.result&&state.players.length>=2&&state.players.every(p=>state.result.acks?.[p.uid]===true));}
