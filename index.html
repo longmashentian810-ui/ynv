@@ -80,7 +80,7 @@ body{color:#f5f5f7;color-scheme:dark}button{color-scheme:light}input{background:
 @media(max-height:650px){.bonus-result{padding:4px}.bonus-slots{margin:2px 0}#result .bonus-slot .bonus-card{height:42px;width:34px;font-size:15px}}
 </style>
 </head><body><div id="luckyCutin" class="lucky-cutin hidden" aria-live="polite"><div class="cutin-core"><div class="cutin-glow"></div><div id="luckyCard" class="cutin-card"></div><div id="luckyMessage" class="cutin-text"></div></div></div><div id="yanivCutin" class="yaniv-cutin hidden" aria-live="assertive"></div><div id="rateAnnouncement" class="hidden" role="status" aria-live="polite"></div><main><h1>ヤニブオンライン</h1><div id="connection" class="panel status">Firebaseへ接続中…</div>
-<div class="turn-notify-settings"><button id="turnNotifyToggle" type="button">手番通知：ON</button><button id="turnNotifyTest" type="button">通知テスト</button><small id="turnNotifyHint"></small></div><section id="lobby" class="panel hidden"><h2>ルーム作成・参加</h2><div>名前 <input id="playerName" maxlength="18" placeholder="プレイヤー名" value="プレイヤー"></div><div class="rate-panel"><label for="baseRate">ルーム作成時の基本レート</label><select id="baseRate"><option value="50">50（標準）</option><option value="100">100</option><option value="150">150</option><option value="200">200</option><option value="250">250</option><option value="300">300</option></select></div><details class="rate-options" open><summary>ルーム詳細設定</summary><label><input type="checkbox" id="rateHigh" checked>10・J・Q・Kでレートアップ（＋50）</label><label><input type="checkbox" id="rateJoker" checked>ジョーカーでレートアップ（＋50）</label><small>初期場札のみ対象。ジョーカーは設定に関係なく配り直します。</small><label><input type="checkbox" id="bonusTwo">2人対戦専用：裏向き2枚の追加精算</label><small>敗者が2枚を公開し、一致で減点、非一致で加点。ジョーカーは残りの最高札を消します。3人以上では無効です。</small></details><div class="row"><button id="create">ルーム作成</button><input id="roomCode" placeholder="6桁の数字" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button id="join">参加</button></div><p class="muted">同じルームコードを友達に伝えてください。2〜5人で遊べます。</p></section>
+<div class="turn-notify-settings"><button id="turnNotifyToggle" type="button">手番通知：ON</button><button id="turnNotifyTest" type="button">通知テスト</button><small id="turnNotifyHint"></small></div><section id="lobby" class="panel hidden"><h2>ルーム作成・参加</h2><div>名前 <input id="playerName" maxlength="18" placeholder="プレイヤー名" value="プレイヤー"></div><div class="rate-panel"><label for="baseRate">ルーム作成時の基本レート</label><select id="baseRate"><option value="50">50（標準）</option><option value="100">100</option><option value="150">150</option><option value="200">200</option><option value="250">250</option><option value="300">300</option></select></div><details class="rate-options" open><summary>ルーム詳細設定</summary><label><input type="checkbox" id="rateHigh" checked>10・J・Q・Kでレートアップ（＋50）</label><label><input type="checkbox" id="rateJoker" checked>ジョーカーでレートアップ（＋50）</label><small>初期場札のみ対象。ジョーカーは設定に関係なく配り直します。</small><label><input type="checkbox" id="bonusTwo">2人対戦専用：裏向き2枚の追加精算</label><small>敗者が2枚を公開し、一致で減点、非一致で加点。数字札を先に処理し、ジョーカーは最後に残りの最高札を消します。3人以上では無効です。</small></details><div class="row"><button id="create">ルーム作成</button><input id="roomCode" placeholder="6桁の数字" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button id="join">参加</button></div><p class="muted">同じルームコードを友達に伝えてください。2〜5人で遊べます。</p></section>
 <section id="waiting" class="panel hidden"><h2>ルーム <span id="roomLabel"></span></h2><div id="lobbyRate" class="warn-rate"></div><div id="memberList"></div><div class="share-area"><div>友達を招待</div><div class="share-code" id="inviteCode"></div><div class="row"><button id="shareRoom" type="button">📤 LINEなどで共有</button><button id="copyInvite" type="button">招待文をコピー</button><button id="copyPasskey" type="button">パスキーのみコピー</button></div><p class="share-tip">共有できない場合は招待文をコピーしてLINEなどに貼り付けてください。</p></div><button id="startGame">対戦開始（ホストのみ）</button><button id="leaveRoom">退出する</button><p class="muted">通信が切れても同じ端末・ブラウザで復帰できます。ホスト不在時は約20秒で参加者に自動引き継ぎします。</p></section>
 <section id="game" class="hidden"><div class="panel"><div id="roundText"></div><div id="turnAlert" class="hidden" role="status" aria-live="polite">あなたの番！</div><div class="players" id="players"></div><div class="row"><button id="escapeRoom" class="hidden" type="button">通信待ちを終了して退出</button><button id="reserveExit" class="exit-toggle" type="button">このゲーム終了後に退出：OFF</button></div><div class="info" id="lastPickup">直前の行動：まだありません</div><details class="scoreboard"><summary>部屋の累積得点（退出者含む）</summary><div id="scoreBoard"></div></details></div>
 <div class="panel"><div class="row"><div><strong>山札</strong><div class="card back" id="deckCard">🂠</div><small id="deckCount"></small><small id="deckPickupHint" class="pickup-tag hidden">取得可能</small></div><div><strong>場札</strong><div id="faceCards" class="cards"></div></div><div id="bonusTable" class="hidden"><strong>追加精算札</strong><div class="bonus-backs"><div class="card back" aria-label="裏向きの追加札1">🂠</div><div class="card back" aria-label="裏向きの追加札2">🂠</div></div></div></div><div class="row"><button id="drawDeck">山札から引く</button><button id="drawFace">捨てる前の場札を取る</button></div></div>
@@ -333,6 +333,9 @@ function finalizeResult(amount){
  state.history=state.history||[];
  if(!state.history.some(h=>h.round===state.round))state.history.push(historyRecord);
 }
+function bonusPriority(a,b){
+ return Number(a.card.r==='Joker')-Number(b.card.r==='Joker')||a.order-b.order;
+}
 function revealBonus(user,a){
  const r=state?.result,b=r?.bonus;
  if(state?.status!=='done'||!b?.pending||a.round!==state.round||state.players[b.loser]?.uid!==user)throw Error('敗者のみ追加札を公開できます');
@@ -340,15 +343,28 @@ function revealBonus(user,a){
  if(!Number.isInteger(slot)||slot<0||slot>=2||b.reveals?.[slot])throw Error('公開済み、または不正な追加札です');
  const card=state.bonusCards?.[slot];
  if(!card)throw Error('追加札がありません');
- b.removed=b.removed||{};b.reveals=b.reveals||{};
- const hand=r.hands[b.loser];
- const left=hand.map((c,i)=>({c,i})).filter(({i})=>!b.removed[i]);
- const match=card.r==='Joker'?left.reduce((best,x)=>!best||val(x.c)>val(best.c)?x:best,null):left.find(x=>x.c.r===card.r);
- const points=match?-val(match.c):val(card);
- if(match)b.removed[match.i]=true;
- b.adjustment+=points;
- b.reveals[slot]={card,points,order:b.revealedCount+1,...(match?{matchedIndex:match.i,matchedCard:match.c}:{})};
+ b.reveals=b.reveals||{};
+ b.reveals[slot]={card,order:b.revealedCount+1};
  b.revealedCount++;
+ // Recompute from the original hand so matching ranks always take priority.
+ // A revealed Joker waits until both cards are public, never exposing a hidden rank.
+ b.removed={};b.adjustment=0;
+ let calculationOrder=0;
+ const hand=r.hands[b.loser];
+ const entries=Object.entries(b.reveals).filter(([,x])=>x?.card).sort(([,x],[,y])=>bonusPriority(x,y));
+ for(const [key,entry] of entries){
+  const {card,order}=entry;
+  if(card.r==='Joker'&&b.revealedCount<2){
+   b.reveals[key]={card,order,waiting:true};
+   continue;
+  }
+  const left=hand.map((c,i)=>({c,i})).filter(({i})=>!b.removed[i]);
+  const match=card.r==='Joker'?left.reduce((best,x)=>!best||val(x.c)>val(best.c)?x:best,null):left.find(x=>x.c.r===card.r);
+  const points=match?-val(match.c):val(card);
+  if(match)b.removed[match.i]=true;
+  b.adjustment+=points;
+  b.reveals[key]={card,points,order,calculationOrder:++calculationOrder,...(match?{matchedIndex:match.i,matchedCard:match.c}:{})};
+ }
  if(b.revealedCount===2){
   b.pending=false;
   finalizeResult(Math.max(0,b.baseAmount+b.adjustment*b.multiplier));
@@ -448,7 +464,7 @@ function renderLedger(s){
   summary.textContent=`第${h.round}ゲーム｜${kind}｜${winner?.name||'不明'} ${signed(h.amount)}点`;
   const detail=document.createElement('div');detail.className='history-detail';
   const stamp=document.createElement('div');stamp.className='ledger-meta';stamp.textContent=`${new Date(h.playedAt||0).toLocaleString('ja-JP')}｜適用レート ${h.rate}｜宣言者：${(h.participants||[]).find(p=>p.uid===h.declarerUid)?.name||'不明'}`;detail.append(stamp);
-  if(h.bonus){const extra=document.createElement('div');extra.className='ledger-meta';const b=h.bonus;extra.textContent='追加精算：'+Object.values(b.reveals||{}).sort((a,b)=>a.order-b.order).map(x=>label(x.card)+' ('+signed(x.points)+')').join(' / ')+'｜基本 '+b.baseAmount+'点、調整 '+signed(b.adjustment*b.multiplier)+'点、確定 '+h.amount+'点';detail.append(extra);}
+  if(h.bonus){const extra=document.createElement('div');extra.className='ledger-meta';const b=h.bonus;extra.textContent='追加精算：'+Object.values(b.reveals||{}).filter(Boolean).sort((a,b)=>(a.calculationOrder??a.order)-(b.calculationOrder??b.order)).map(x=>label(x.card)+' ('+signed(x.points)+')').join(' / ')+'｜基本 '+b.baseAmount+'点、調整 '+signed(b.adjustment*b.multiplier)+'点、確定 '+h.amount+'点';detail.append(extra);}
   for(const p of h.participants||[]){const line=document.createElement('div');line.className='result-row';
    const name=document.createElement('span');name.textContent=`${p.name}（手札 ${p.handTotal}点）${p.paid?'・支払者':''}`;
    const score=document.createElement('span');score.textContent=`${signed(p.delta)}点 → 累計 ${signed(p.total)}点`;score.className=p.delta>0?'ledger-plus':p.delta<0?'ledger-minus':'';
@@ -464,7 +480,7 @@ $('copySettlement').onclick=async()=>{
 $('downloadHistory').onclick=()=>{
  const s=publicState;if(!s)return;
  const lines=[['ルーム','ゲーム','日時','役','基本レート','適用レート','宣言者','勝者','名前','手札合計','増減点','累積点','支払者','追加精算前','追加精算素点','追加精算倍率','追加精算札']];
- for(const h of s.history||[]){const pp=h.participants||[];for(const p of pp){lines.push([room,h.round,new Date(h.playedAt).toLocaleString('ja-JP'),h.kind,s.baseRate,h.rate,pp.find(q=>q.uid===h.declarerUid)?.name||'',pp.find(q=>q.uid===h.winnerUid)?.name||'',p.name,p.handTotal,p.delta,p.total,p.paid?'はい':'',h.bonus?.baseAmount??'',h.bonus?.adjustment??'',h.bonus?.multiplier??'',h.bonus?Object.values(h.bonus.reveals||{}).sort((a,b)=>a.order-b.order).map(x=>label(x.card)+' ('+signed(x.points)+')').join(' / '):'']);}}
+ for(const h of s.history||[]){const pp=h.participants||[];for(const p of pp){lines.push([room,h.round,new Date(h.playedAt).toLocaleString('ja-JP'),h.kind,s.baseRate,h.rate,pp.find(q=>q.uid===h.declarerUid)?.name||'',pp.find(q=>q.uid===h.winnerUid)?.name||'',p.name,p.handTotal,p.delta,p.total,p.paid?'はい':'',h.bonus?.baseAmount??'',h.bonus?.adjustment??'',h.bonus?.multiplier??'',h.bonus?Object.values(h.bonus.reveals||{}).filter(Boolean).sort((a,b)=>(a.calculationOrder??a.order)-(b.calculationOrder??b.order)).map(x=>label(x.card)+' ('+signed(x.points)+')').join(' / '):'']);}}
  // Spreadsheet-safe CSV: neutralize leading formula characters in user-supplied names.
  const escapeCsv=x=>{let v=String(x??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"';};
  const csv='\uFEFF'+lines.map(row=>row.map(escapeCsv).join(',')).join('\r\n');
@@ -497,7 +513,7 @@ function bonusResultMarkup(s,r){
  const slots=[0,1].map(i=>{
   const reveal=b.reveals?.[i];
   const card=reveal?.card;
-  const labelText=reveal?(reveal.matchedCard?(card.r==='Joker'?'最高札消去':'一致')+' '+label(reveal.matchedCard)+' ('+signed(reveal.points)+')':card.r==='Joker'?'消去対象なし':'非一致 ('+signed(reveal.points)+')'):(canReveal?'タップで公開':'未公開');
+  const labelText=reveal?(reveal.waiting?'もう1枚の公開待ち':reveal.matchedCard?(card.r==='Joker'?'最高札消去':'一致')+' '+label(reveal.matchedCard)+' ('+signed(reveal.points)+')':card.r==='Joker'?'消去対象なし':'非一致 ('+signed(reveal.points)+')'):(canReveal?'タップで公開':'未公開');
   return `<div class="bonus-slot">${card?`<span class="bonus-card suit-${suit(card).name}">${cardMarkup(card)}</span>`:`<button class="bonus-card back" data-bonus-slot="${i}" aria-label="追加札${i+1}を公開" ${canReveal?'':'disabled'}>🂠</button>`}<span class="${reveal?.points<0?'minus':reveal?.points>0?'plus':''}">${esc(labelText)}</span></div>`;
  }).join('');
  const total=Math.max(0,b.baseAmount+b.adjustment*b.multiplier);
