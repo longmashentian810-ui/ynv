@@ -559,13 +559,13 @@ listenerStops.push(onValue(path('public'),snap=>{
  const fingerprint=nextHand.map(c=>c.id).join('|');
  if(fingerprint!==handFingerprint){
   selected.clear();
-  // Trigger ONLY if a NEW Ace/Joker card arrived when there was at most one card.
-  // Merely discarding to one remaining Ace/Joker must never trigger the cut-in.
+  // Only a newly drawn card can trigger the cut-in (at most two cards after drawing).
+  // A/Joker always qualify; J/Q/K qualify on a single 1% roll.
   const oldIds=new Set(previousHand.map(c=>c.id));
   const newCards=nextHand.filter(c=>!oldIds.has(c.id));
   const drawnSpecial=handInitialized && publicState?.status==='playing' &&
     previousHand.length<=1 && nextHand.length===previousHand.length+1 &&
-    newCards.length===1 && (newCards[0].r==='A'||newCards[0].r==='Joker');
+    newCards.length===1 && luckyCutinRank(newCards[0].r);
   handFingerprint=fingerprint;
   if(drawnSpecial)showLuckyCutin(newCards[0]);
  }
@@ -629,11 +629,14 @@ $('resultText').addEventListener('click',e=>{
 $('sortHand').onclick=()=>{sortDescending=!sortDescending;render();};
 $('reserveExit').onclick=()=>sendAction({type:'exit_toggle'});
 // Flash only on this device. Neither the rank nor the effect is written to public Firebase data.
+function luckyCutinRank(rank,random=Math.random){
+ return rank==='A'||rank==='Joker'||(['J','Q','K'].includes(rank)&&random()<0.01);
+}
 function showLuckyCutin(card){
  const overlay=$('luckyCutin');
  if(cutinTimer)clearTimeout(cutinTimer);
  $('luckyCard').textContent=label(card);
- $('luckyMessage').textContent=card.r==='Joker'?'JOKER!':'ACE!';
+ $('luckyMessage').textContent=({Joker:'JOKER!',A:'ACE!',J:'JACK!',Q:'QUEEN!',K:'KING!'})[card.r]||'';
  overlay.classList.add('hidden');
  void overlay.offsetWidth; // restart animation for a second qualifying hand change
  overlay.classList.remove('hidden');
