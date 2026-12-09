@@ -71,7 +71,7 @@ body{color:#f5f5f7;color-scheme:dark}button{color-scheme:light}input{background:
 .bonus-result{border:1px solid #77643c;background:#26231d;border-radius:8px;padding:7px;text-align:center;font-size:12px;line-height:1.35;flex:none}
 .bonus-result h3{margin:0 0 3px!important;color:#ffe381;font-size:15px!important}
 .bonus-slots{display:flex;justify-content:center;gap:12px;margin:4px 0}
-.bonus-slot{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:80px}
+.bonus-slot{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1;max-width:180px;overflow-wrap:anywhere}
 #result .bonus-slot .bonus-card{width:43px;height:55px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;margin:0;padding:4px;border:1px solid #999;color:#222;background:#fafafa}
 #result .bonus-slot .bonus-card.back{background:repeating-linear-gradient(135deg,#30303e 0 5px,#41414f 5px 8px);color:#fff}
 #result .bonus-slot button.bonus-card:not(:disabled){outline:2px solid #ffda53;cursor:pointer}
@@ -80,7 +80,7 @@ body{color:#f5f5f7;color-scheme:dark}button{color-scheme:light}input{background:
 @media(max-height:650px){.bonus-result{padding:4px}.bonus-slots{margin:2px 0}#result .bonus-slot .bonus-card{height:42px;width:34px;font-size:15px}}
 </style>
 </head><body><div id="luckyCutin" class="lucky-cutin hidden" aria-live="polite"><div class="cutin-core"><div class="cutin-glow"></div><div id="luckyCard" class="cutin-card"></div><div id="luckyMessage" class="cutin-text"></div></div></div><div id="yanivCutin" class="yaniv-cutin hidden" aria-live="assertive"></div><div id="rateAnnouncement" class="hidden" role="status" aria-live="polite"></div><main><h1>ヤニブオンライン</h1><div id="connection" class="panel status">Firebaseへ接続中…</div>
-<div class="turn-notify-settings"><button id="turnNotifyToggle" type="button">手番通知：ON</button><button id="turnNotifyTest" type="button">通知テスト</button><small id="turnNotifyHint"></small></div><section id="lobby" class="panel hidden"><h2>ルーム作成・参加</h2><div>名前 <input id="playerName" maxlength="18" placeholder="プレイヤー名" value="プレイヤー"></div><div class="rate-panel"><label for="baseRate">ルーム作成時の基本レート</label><select id="baseRate"><option value="50">50（標準）</option><option value="100">100</option><option value="150">150</option><option value="200">200</option><option value="250">250</option><option value="300">300</option></select></div><details class="rate-options" open><summary>ルーム詳細設定</summary><label><input type="checkbox" id="rateHigh" checked>10・J・Q・Kでレートアップ（＋50）</label><label><input type="checkbox" id="rateJoker" checked>ジョーカーでレートアップ（＋50）</label><small>初期場札のみ対象。ジョーカーは設定に関係なく配り直します。</small><label><input type="checkbox" id="bonusTwo">2人対戦専用：裏向き2枚の追加精算</label><small>敗者が2枚を公開し、一致で減点、非一致で加点。数字札を先に処理し、ジョーカーは最後に残りの最高札を消します。3人以上では無効です。</small></details><div class="row"><button id="create">ルーム作成</button><input id="roomCode" placeholder="6桁の数字" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button id="join">参加</button></div><p class="muted">同じルームコードを友達に伝えてください。2〜5人で遊べます。</p></section>
+<div class="turn-notify-settings"><button id="turnNotifyToggle" type="button">手番通知：ON</button><button id="turnNotifyTest" type="button">通知テスト</button><small id="turnNotifyHint"></small></div><section id="lobby" class="panel hidden"><h2>ルーム作成・参加</h2><div>名前 <input id="playerName" maxlength="18" placeholder="プレイヤー名" value="プレイヤー"></div><div class="rate-panel"><label for="baseRate">ルーム作成時の基本レート</label><select id="baseRate"><option value="50">50（標準）</option><option value="100">100</option><option value="150">150</option><option value="200">200</option><option value="250">250</option><option value="300">300</option></select></div><details class="rate-options" open><summary>ルーム詳細設定</summary><label><input type="checkbox" id="rateHigh" checked>10・J・Q・Kでレートアップ（＋50）</label><label><input type="checkbox" id="rateJoker" checked>ジョーカーでレートアップ（＋50）</label><small>初期場札のみ対象。ジョーカーは設定に関係なく配り直します。</small><label><input type="checkbox" id="bonusTwo">2人対戦専用：裏向き2枚の追加精算</label><small>敗者が2枚を公開し、一致した数字の手札をすべて消去・減点、非一致で加点。数字札を先に処理し、ジョーカーは最後に残りの最高数字をすべて消去。3人以上では無効です。</small></details><div class="row"><button id="create">ルーム作成</button><input id="roomCode" placeholder="6桁の数字" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button id="join">参加</button></div><p class="muted">同じルームコードを友達に伝えてください。2〜5人で遊べます。</p></section>
 <section id="waiting" class="panel hidden"><h2>ルーム <span id="roomLabel"></span></h2><div id="lobbyRate" class="warn-rate"></div><div id="memberList"></div><div class="share-area"><div>友達を招待</div><div class="share-code" id="inviteCode"></div><div class="row"><button id="shareRoom" type="button">📤 LINEなどで共有</button><button id="copyInvite" type="button">招待文をコピー</button><button id="copyPasskey" type="button">パスキーのみコピー</button></div><p class="share-tip">共有できない場合は招待文をコピーしてLINEなどに貼り付けてください。</p></div><button id="startGame">対戦開始（ホストのみ）</button><button id="leaveRoom">退出する</button><p class="muted">通信が切れても同じ端末・ブラウザで復帰できます。ホスト不在時は約20秒で参加者に自動引き継ぎします。</p></section>
 <section id="game" class="hidden"><div class="panel"><div id="roundText"></div><div id="turnAlert" class="hidden" role="status" aria-live="polite">あなたの番！</div><div class="players" id="players"></div><div class="row"><button id="escapeRoom" class="hidden" type="button">通信待ちを終了して退出</button><button id="reserveExit" class="exit-toggle" type="button">このゲーム終了後に退出：OFF</button></div><div class="info" id="lastPickup">直前の行動：まだありません</div><details class="scoreboard"><summary>部屋の累積得点（退出者含む）</summary><div id="scoreBoard"></div></details></div>
 <div class="panel"><div class="row"><div><strong>山札</strong><div class="card back" id="deckCard">🂠</div><small id="deckCount"></small><small id="deckPickupHint" class="pickup-tag hidden">取得可能</small></div><div><strong>場札</strong><div id="faceCards" class="cards"></div></div><div id="bonusTable" class="hidden"><strong>追加精算札</strong><div class="bonus-backs"><div class="card back" aria-label="裏向きの追加札1">🂠</div><div class="card back" aria-label="裏向きの追加札2">🂠</div></div></div></div><div class="row"><button id="drawDeck">山札から引く</button><button id="drawFace">捨てる前の場札を取る</button></div></div>
@@ -359,11 +359,13 @@ function revealBonus(user,a){
    continue;
   }
   const left=hand.map((c,i)=>({c,i})).filter(({i})=>!b.removed[i]);
-  const match=card.r==='Joker'?left.reduce((best,x)=>!best||val(x.c)>val(best.c)?x:best,null):left.find(x=>x.c.r===card.r);
-  const points=match?-val(match.c):val(card);
-  if(match)b.removed[match.i]=true;
+  // Match all remaining cards of the selected rank, regardless of suit.
+  const highest=card.r==='Joker'&&left.length?Math.max(...left.map(x=>val(x.c))):null;
+  const matches=left.filter(x=>card.r==='Joker'?val(x.c)===highest:x.c.r===card.r);
+  const points=matches.length?-matches.reduce((total,x)=>total+val(x.c),0):val(card);
+  for(const x of matches)b.removed[x.i]=true;
   b.adjustment+=points;
-  b.reveals[key]={card,points,order,calculationOrder:++calculationOrder,...(match?{matchedIndex:match.i,matchedCard:match.c}:{})};
+  b.reveals[key]={card,points,order,calculationOrder:++calculationOrder,...(matches.length?{matchedIndex:matches[0].i,matchedCard:matches[0].c,matchedIndices:matches.map(x=>x.i),matchedCards:matches.map(x=>x.c)}:{})};
  }
  if(b.revealedCount===2){
   b.pending=false;
@@ -513,7 +515,8 @@ function bonusResultMarkup(s,r){
  const slots=[0,1].map(i=>{
   const reveal=b.reveals?.[i];
   const card=reveal?.card;
-  const labelText=reveal?(reveal.waiting?'もう1枚の公開待ち':reveal.matchedCard?(card.r==='Joker'?'最高札消去':'一致')+' '+label(reveal.matchedCard)+' ('+signed(reveal.points)+')':card.r==='Joker'?'消去対象なし':'非一致 ('+signed(reveal.points)+')'):(canReveal?'タップで公開':'未公開');
+  const matchedCards=reveal?.matchedCards|| (reveal?.matchedCard?[reveal.matchedCard]:[]);
+  const labelText=reveal?(reveal.waiting?'もう1枚の公開待ち':matchedCards.length?(card.r==='Joker'?'最高札消去':'一致')+' '+matchedCards.map(label).join('・')+'（'+matchedCards.length+'枚 / '+signed(reveal.points)+'）':card.r==='Joker'?'消去対象なし':'非一致 ('+signed(reveal.points)+')'):(canReveal?'タップで公開':'未公開');
   return `<div class="bonus-slot">${card?`<span class="bonus-card suit-${suit(card).name}">${cardMarkup(card)}</span>`:`<button class="bonus-card back" data-bonus-slot="${i}" aria-label="追加札${i+1}を公開" ${canReveal?'':'disabled'}>🂠</button>`}<span class="${reveal?.points<0?'minus':reveal?.points>0?'plus':''}">${esc(labelText)}</span></div>`;
  }).join('');
  const total=Math.max(0,b.baseAmount+b.adjustment*b.multiplier);
@@ -560,7 +563,7 @@ listenerStops.push(onValue(path('public'),snap=>{
  if(fingerprint!==handFingerprint){
   selected.clear();
   // Only a newly drawn card can trigger the cut-in (at most two cards after drawing).
-  // A/Joker always qualify; J/Q/K qualify on a single 1% roll.
+  // A/Joker always qualify; J/Q/K qualify on a single 10% roll.
   const oldIds=new Set(previousHand.map(c=>c.id));
   const newCards=nextHand.filter(c=>!oldIds.has(c.id));
   const drawnSpecial=handInitialized && publicState?.status==='playing' &&
@@ -630,7 +633,7 @@ $('sortHand').onclick=()=>{sortDescending=!sortDescending;render();};
 $('reserveExit').onclick=()=>sendAction({type:'exit_toggle'});
 // Flash only on this device. Neither the rank nor the effect is written to public Firebase data.
 function luckyCutinRank(rank,random=Math.random){
- return rank==='A'||rank==='Joker'||(['J','Q','K'].includes(rank)&&random()<0.01);
+ return rank==='A'||rank==='Joker'||(['J','Q','K'].includes(rank)&&random()<0.1);
 }
 function showLuckyCutin(card){
  const overlay=$('luckyCutin');
