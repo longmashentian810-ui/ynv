@@ -114,7 +114,8 @@ const serverNow=()=>Date.now()+serverClockOffset;
 onValue(ref(db,'.info/serverTimeOffset'),snap=>{serverClockOffset=Number(snap.val())||0;});
 const instanceToken=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
 const playerColors=['#ff9696','#83c7ff','#ffe381','#c8a9ff','#a5e6ac'];
-let sortDescending=false,resultRound=null,startingNext=false,actionStops=[];
+let sortDescending=false,resultRound=null,startingNext=false,startingGame=false,actionStops=[];
+let publishedSnapshot=null,leaseBusy=false;
 let cutinTimer=null,yanivCutinTimer=null,handInitialized=false,previousHandCount=null,shownResultEffectKey="";let leftRoomView=false;
 
 // Notify once per turn, not on heartbeat, hand updates or discard/draw phase changes.
@@ -165,37 +166,88 @@ const path=s=>ref(db,'rooms/'+room+'/'+s),playerIndex=()=>publicState?.players?.
 function valid(cards){if(!cards.length)return false;if(cards.length===1)return true;const non=cards.filter(c=>c.r!=='Joker'),j=cards.length-non.length;if(non.length&&non.every(c=>val(c)===val(non[0])))return true;if(cards.length<3)return false;const nums=non.map(val);if(new Set(nums).size!==nums.length)return false;for(let n=1;n+cards.length-1<=13;n++)if(nums.every(x=>x>=n&&x<n+cards.length))return true;return false;}
 function initialGame(players,round=1,scores=null,startUid=null,baseRate=50,scoreBoard=null,options=rateOptions(null)){const startTurn=Math.max(0,players.findIndex(p=>p.uid===startUid));let deck,face,rate=baseRate,hands;let tries=0;do{deck=fresh();hands=players.map(()=>[]);for(let j=0;j<5;j++)hands.forEach(h=>h.push(deck.pop()));face=deck.pop();if(face.r==='Joker'&&options.joker)rate+=50;tries++;}while(face.r==='Joker'&&tries<100);if(options.high&&(options.includeTen?val(face)>=10:['J','Q','K'].includes(face.r)))rate+=50;const bonusCards=options.bonusTwo&&players.length===2?[deck.pop(),deck.pop()]:[];return {bonusTwo:options.bonusTwo===true,bonusCards,players:players.map((p,i)=>({...p,hand:hands[i],score:scores?.[i]??0})),baseRate,rateHigh:options.high,rateJoker:options.joker,rateIncludeTen:options.includeTen,history:[],scoreBoard:scoreBoard||Object.fromEntries(players.map((p,i)=>[p.uid,{name:p.name,score:scores?.[i]??0,departed:false}])),exitPending:{},deck,discard:[face],face,shown:[face],oldFace:null,round,rate,turnsCompleted:0,turn:startTurn,starterUid:players[startTurn].uid,phase:'discard',status:'playing',result:null,lastPickup:null,lastActions:{}};}
 function pub(){return {hostToken:hostToken||state.hostToken||null,leaseUntil:serverNow()+LEASE_MS,hostUid:state.hostUid||state.players[0]?.uid,status:state.status,baseRate:state.baseRate,rateHigh:rateOptions(state).high,rateJoker:rateOptions(state).joker,rateIncludeTen:rateOptions(state).includeTen,bonusTwo:state.bonusTwo===true,bonusCount:state.bonusCards?.length||0,scoreBoard:state.scoreBoard,history:state.history||[],exitPending:state.exitPending||{},players:state.players.map(p=>({uid:p.uid,name:p.name,score:p.score})),handCounts:state.players.map(p=>p.hand.length),deckCount:state.deck.length,face:state.face,shown:state.shown,oldFace:state.phase==='draw'?state.oldFace:null,round:state.round,rate:state.rate,turnsCompleted:state.turnsCompleted,turn:state.turn,starterUid:state.starterUid,phase:state.phase,result:state.result||null,lastPickup:state.lastPickup||null,lastActions:state.lastActions||{},updatedAt:serverTimestamp()};}
-async function publish(){
+// Keep the current Firebase schema. Only send changed paths after the initial
+// snapshot. The engine, public view, private hands and processed action remain atomic.
+function sameData(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function smallestPatch(key,before,after){
+ if(sameData(before,after))return {};
+ const whole={[key]:after===undefined?null:after};
+ if(before==null||after==null||typeof before!=='object'||typeof after!=='object'||Array.isArray(before)!==Array.isArray(after))return whole;
+ const patch={};
+ for(const k of new Set([...Object.keys(before),...Object.keys(after)])){
+  Object.assign(patch,smallestPatch(key+'/'+k,before[k],after[k]));
+ }
+ // Long path names can cost more than a tiny complete object (e.g. one card).
+ return JSON.stringify(patch).length<JSON.stringify(whole).length?patch:whole;
+}
+function buildPublishWrites(previous,next,doneAction){
+ const writes={};
+ if(!previous){
+  writes.engine=next.engine;writes.public=next.public;
+ }else{
+  for(const section of ['engine','public']){
+   for(const key of new Set([...Object.keys(previous[section]),...Object.keys(next[section])])){
+    if(section==='public'&&(key==='updatedAt'||key==='leaseUntil'))continue;
+    Object.assign(writes,smallestPatch(section+'/'+key,previous[section][key],next[section][key]));
+   }
+  }
+  // Server timestamp placeholders are structurally identical, but must be renewed.
+  writes['public/updatedAt']=next.public.updatedAt;
+  writes['public/leaseUntil']=next.public.leaseUntil;
+ }
+ for(const [id,hand] of Object.entries(next.hands)){
+  if(!previous||!sameData(previous.hands[id],hand))writes['private/'+id+'/hand']=hand;
+ }
+ if(doneAction)writes['actions/'+doneAction.user+'/'+doneAction.key]=null;
+ return writes;
+}
+async function publish(doneAction=null){
  if(roomExpired||expiryReason(publicState)||!host||!state||!hostToken||publicState?.hostToken!==hostToken)throw Error('ホスト権限が切り替わりました');
  state.hostUid=uid;state.hostToken=hostToken;
- // Commit the entire game and its public/private projections atomically.
- const writes={'engine':structuredClone(state),'public':pub()};
- state.players.forEach(p=>writes['private/'+p.uid+'/hand']=p.hand);
- await update(ref(db,'rooms/'+room),writes);
- lastLeaseRenew=Date.now();
-}
-// Host heartbeat is separately committed without modifying the game snapshot.
-async function renewLease(){
- if(roomExpired||expiryReason(publicState)||!host||!hostToken||!room||hostTransition||document.hidden)return;
- const now=Date.now();if(now-lastLeaseRenew<HEARTBEAT_MS)return;
- lastLeaseRenew=now;
+ const code=room,token=hostToken;
+ const next={engine:structuredClone(state),public:structuredClone(pub()),hands:Object.fromEntries(state.players.map(p=>[p.uid,structuredClone(p.hand)]))};
+ const previous=publishedSnapshot?.room===code&&publishedSnapshot?.token===token?publishedSnapshot.data:null;
+ const writes=buildPublishWrites(previous,next,doneAction);
  try{
-  const claim=await runTransaction(path('public'),current=>{
-   if(!current||expiryReason(current)||current.hostUid!==uid||current.hostToken!==hostToken)return;
-   current.leaseUntil=serverNow()+LEASE_MS;return current;
-  },{applyLocally:false});
-  if(!claim.committed){host=false;hostToken=null;stopHosting();}
- }catch(e){lastLeaseRenew=0;}
+  await update(ref(db,'rooms/'+code),writes);
+  // Only a server-acknowledged baseline is safe for subsequent patches.
+  if(room===code&&hostToken===token&&!roomExpired){
+   publishedSnapshot={room:code,token,data:next};lastLeaseRenew=Date.now();
+  }
+ }catch(e){
+  if(room===code&&hostToken===token)publishedSnapshot=null;
+  throw e;
+ }
 }
-function stopHosting(){actionStops.forEach(f=>f());actionStops=[];queue.length=0;actionSeen.clear();state=null;}
+// Renew only the lease number, rather than downloading/uploading the public
+// snapshot and all previous results in a public-root transaction every 5 seconds.
+// Existing security rules check the host UID and the merged public record.
+async function renewLease(){
+ if(roomExpired||expiryReason(publicState)||!host||!hostToken||!room||!connectionOnline||hostTransition||hostStarting||startingGame||startingNext||processing||leaseBusy||document.hidden||
+   publicState?.hostToken!==hostToken||publicState?.hostUid!==uid||!['lobby','playing','done'].includes(publicState.status))return;
+ const now=Date.now();if(now-lastLeaseRenew<HEARTBEAT_MS)return;
+ const code=room,token=hostToken;lastLeaseRenew=now;leaseBusy=true;
+ try{
+  await set(ref(db,'rooms/'+code+'/public/leaseUntil'),serverNow()+LEASE_MS);
+ }catch(e){
+  // A rejected heartbeat is not enough to determine who is host. The public
+  // listener detects a real handoff; until then, let the next heartbeat retry.
+  if(room===code&&hostToken===token)lastLeaseRenew=0;
+ }finally{leaseBusy=false;}
+}
+function stopHosting(){actionStops.forEach(f=>f());actionStops=[];queue.length=0;actionSeen.clear();state=null;publishedSnapshot=null;}
 async function beginHosting(){
- if(roomExpired||expiryReason(publicState)||hostStarting||!room||!host||!hostToken||!publicState||!['lobby','playing','done'].includes(publicState.status))return;
- hostStarting=true;
+ if(roomExpired||expiryReason(publicState)||hostStarting||!room||!host||!hostToken||!publicState||!['playing','done'].includes(publicState.status))return;
+ const code=room,token=hostToken;hostStarting=true;
  try{
   const snap=await get(path('engine'));
   if(!snap.exists())throw Error('復旧用のゲーム情報がありません');
-  if(!host||publicState?.hostUid!==uid||publicState?.hostToken!==hostToken)return;
-  state=snap.val();state.hostUid=uid;state.hostToken=hostToken;
+  if(room!==code||hostToken!==token||!host||publicState?.hostUid!==uid||publicState?.hostToken!==hostToken)return;
+  publishedSnapshot=null;state=snap.val();state.hostUid=uid;state.hostToken=hostToken;
+  // Realtime Database omits empty arrays/maps. Restore them on host recovery
+  // (including a player who discarded their entire hand before drawing).
+  state.deck=state.deck||[];state.discard=state.discard||[];state.history=state.history||[];
+  state.players.forEach(p=>{p.hand=p.hand||[];});
   // A prior host may have already committed the action before disconnecting.
   state.processedActions=state.processedActions||{};
   watchActions();
@@ -233,6 +285,8 @@ function showExpired(p){
  roomExpired=true;localStorage.removeItem(ROOM_KEY);stopHosting();host=false;hostToken=null;
  publicState={...p,status:'closed'};leftRoomView=true;show('lobby',false);render();updateRecoveryStatus();
  $('finishedMessage').textContent='長時間放置された部屋を終了しました。未決着のゲームは無効です。確定済みの得点・履歴は下に残っています。';
+ const code=room;
+ queueMicrotask(()=>{if(room!==code||!roomExpired)return;listenerStops.forEach(f=>f());listenerStops=[];if(presenceStop){presenceStop();presenceStop=null;}});
 }
 async function checkExpiry(){
  if(!room||roomExpired||expiryBusy||!connectionOnline||!expiryReason(publicState))return;
@@ -249,7 +303,7 @@ function updateEscape(){
 $('escapeRoom').onclick=()=>{updateEscape();if($('escapeRoom').classList.contains('hidden'))return;if(confirm('他の参加者が1分以上不在です。未決着のゲームから離れ、自動復帰を解除しますか？'))resetRoomUI('通信待ちを終了しました。確定済みの得点は部屋に残ります。');};
 $('forgetRoom').onclick=()=>{if(room&&!roomExpired&&!leftRoomView&&publicState?.status==='playing'&&connectionOnline){notice('対戦中は退出予約を利用してください。');return;}if(confirm('前回の部屋への自動復帰を解除しますか？'))resetRoomUI('自動復帰を解除しました。新しい部屋を作成できます。');};
 async function startPresence(){
- if(roomExpired||!room||!uid)return;
+ if(roomExpired||!room||!uid||publicState?.status==='closed')return;
  const r=path('presence/'+uid);
  try{
   await onDisconnect(r).remove();
@@ -406,15 +460,14 @@ async function handleAction(snap){
    // Keep a bounded journal to avoid unbounded Firebase data growth.
    const keys=Object.keys(state.processedActions);
    if(keys.length>250)for(const k of keys.slice(0,keys.length-250))delete state.processedActions[k];
-   await publish();
-   await remove(actionRef);
+   await publish({user,key:snap.key});
    if(a.type==='result_ok'&&allPlayersAcknowledged())await startNextRound();
   }catch(e){if(!roomExpired)state=before;notice('操作を処理できませんでした: '+e.message);if(host&&publicState?.hostToken===hostToken&&!(String(e.message).includes('ホスト権限')))await remove(actionRef).catch(()=>{});}
  }catch(e){notice('同期エラー: '+e.message)}finally{processing=false;}
 }
 function watchActions(){// actions/{uid}/{key}: listen to each member queue
 if(actionStops.length)return;actionSeen.clear();state.players.forEach(p=>{actionStops.push(onChildAdded(path('actions/'+p.uid),snap=>{if(!actionSeen.has(snap.key)){actionSeen.add(snap.key);queue.push(snap);drain();}}));});}
-const queue=[];let draining=false;async function drain(){if(draining)return;draining=true;while(queue.length){let snap=queue.shift();await handleAction(snap)}draining=false;}
+const queue=[];let draining=false;async function drain(){if(draining||startingNext)return;draining=true;try{while(queue.length&&!startingNext){let snap=queue.shift();await handleAction(snap)}}finally{draining=false;}}
 function renderScoreboard(target,board,active){
  target.replaceChildren();const activeIds=new Set((active||[]).map(p=>p.uid));
  const rows=Object.entries(board||{}).map(([id,p])=>({id,...p})).sort((a,b)=>(b.score||0)-(a.score||0));
@@ -546,7 +599,7 @@ if(expired.exists()||p.status==='closed'||expiryReason(p)){
  if(resume){showExpired(p);}else{resetRoomUI('この部屋は終了しています。新しい部屋を作成してください。');}return;
 }
 if(resume&&p.status!=='lobby'&&!p.players?.some(x=>x.uid===uid)){resetRoomUI('前回の部屋からは退出済みです。');return;}
-if(roomSnap.val().status!=='lobby'&&!resume)throw Error('対戦開始後の新規参加はできません');if(resume&&!((await get(path('members/'+uid))).exists()))throw Error('以前の参加記録が見つかりません');if(!create&&!resume){const rate=Number(roomSnap.val().baseRate||50);if((rate!==50||p.bonusTwo===true)&&!confirm(`${rate!==50?'注意：この部屋は標準レート50ではなく【'+rate+'】です。':'基本レート：50'}\n\nルーム設定：${rateDescription(p)}\nこの設定で参加しますか？`)){notice('参加をキャンセルしました');room=null;return;}}const ms=await get(path('members'));if(!ms.hasChild(uid)&&ms.size>=5)throw Error('ルームは5人までです');if(!resume)await set(path('members/'+uid),{name,joinedAt:Date.now()});host=roomSnap.val().hostUid===uid;hostToken=host?roomSnap.val().hostToken||null:null;leftRoomView=false;localStorage.setItem(ROOM_KEY,room);await startRoomConnection();show('lobby',false);show('waiting',true);notice('接続しました。ルームコードを共有してください。');listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];actionSeen.clear();state=null;hostStarting=false;processing=false;handInitialized=false;handFingerprint='';ownHand=[];
+if(roomSnap.val().status!=='lobby'&&!resume)throw Error('対戦開始後の新規参加はできません');if(resume&&!((await get(path('members/'+uid))).exists()))throw Error('以前の参加記録が見つかりません');if(!create&&!resume){const rate=Number(roomSnap.val().baseRate||50);if((rate!==50||p.bonusTwo===true)&&!confirm(`${rate!==50?'注意：この部屋は標準レート50ではなく【'+rate+'】です。':'基本レート：50'}\n\nルーム設定：${rateDescription(p)}\nこの設定で参加しますか？`)){notice('参加をキャンセルしました');room=null;return;}}const ms=await get(path('members'));if(!ms.hasChild(uid)&&ms.size>=5)throw Error('ルームは5人までです');if(!resume)await set(path('members/'+uid),{name,joinedAt:Date.now()});host=roomSnap.val().hostUid===uid;hostToken=host?roomSnap.val().hostToken||null:null;leftRoomView=false;localStorage.setItem(ROOM_KEY,room);await startRoomConnection();show('lobby',false);show('waiting',true);notice('接続しました。ルームコードを共有してください。');listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];actionSeen.clear();state=null;publishedSnapshot=null;hostStarting=false;processing=false;handInitialized=false;handFingerprint='';ownHand=[];
 listenerStops.push(onValue(path('public'),snap=>{
  const prev=publicState;if(roomExpired)return;publicState=snap.val();if(!publicState){resetRoomUI('部屋が終了しました');return;}if(expiryReason(publicState)){checkExpiry();return;}
  const newHost=publicState?.hostUid===uid&&Boolean(publicState?.hostToken);
@@ -555,7 +608,10 @@ listenerStops.push(onValue(path('public'),snap=>{
  if(newHost){hostToken=publicState.hostToken;if(!state&&!hostStarting)beginHosting();}
  if(prev?.round!==publicState?.round||prev?.phase!==publicState?.phase)selected.clear();
  if(publicState?.status==='playing'&&prev?.status==='done'&&!publicState.players.some(p=>p.uid===uid))leftRoomView=true;
- render();updateRecoveryStatus();
+ // Heartbeats change only leaseUntil; retain the latest expiry information
+ // without repeatedly rebuilding the game table and history.
+ const leaseOnly=prev&&sameData({...prev,leaseUntil:0},{...publicState,leaseUntil:0});
+ if(!leaseOnly)render();updateRecoveryStatus();
  }));listenerStops.push(onValue(path('expiration'),snap=>{if(snap.exists()&&publicState&&!roomExpired)showExpired(publicState);}));listenerStops.push(onValue(path('members'),snap=>{members=snap.val()||{};render()}));listenerStops.push(onValue(path('presence'),snap=>{presenceOnline=Object.fromEntries(Object.entries(snap.val()||{}).filter(([id,p])=>p?.online).map(([id])=>[id,true]));presenceReady=true;updateEscape();}));listenerStops.push(onValue(path('private/'+uid+'/hand'),snap=>{
  const nextHand=Array.isArray(snap.val())?snap.val():[];
  const previousHand=ownHand;
@@ -581,7 +637,7 @@ if(create)await shareInvite(true);if(resume)notice('前回のルームに復帰�
 }catch(e){notice('接続できません: '+e.message);room=null;}}
 function code(){const n=new Uint32Array(1);crypto.getRandomValues(n);return String(n[0]%1000000).padStart(6,'0')}
 $('create').onclick=()=>joinRoom(code(),true);$('join').onclick=()=>joinRoom($('roomCode').value,false);
-$('startGame').onclick=async()=>{try{if(roomExpired||expiryReason(publicState))throw Error('この部屋は終了しています');if(!host)throw Error('ホストだけが開始できます');const players=Object.entries(members).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>5)throw Error('2〜5人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}const firstStarterUid=players[Math.floor(Math.random()*players.length)].uid;state=initialGame(players,1,null,firstStarterUid,Number(publicState?.baseRate||50),null,rateOptions(publicState));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}};
+$('startGame').onclick=async()=>{if(startingGame||publicState?.status!=='lobby')return;startingGame=true;try{if(roomExpired||expiryReason(publicState))throw Error('この部屋は終了しています');if(!host)throw Error('ホストだけが開始できます');const players=Object.entries(members).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>5)throw Error('2〜5人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}const firstStarterUid=players[Math.floor(Math.random()*players.length)].uid;state=initialGame(players,1,null,firstStarterUid,Number(publicState?.baseRate||50),null,rateOptions(publicState));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}finally{startingGame=false;}};
 async function sendAction(a){if(roomExpired||expiryReason(publicState)||!room||!publicState)return;try{await push(path('actions/'+uid),a);}catch(e){notice('操作送信に失敗: '+e.message)}}
 $('discard').onclick=()=>{const indices=[...selected];const cards=indices.map(i=>ownHand[i]);if(!valid(cards)){notice('捨てる組み合わせが不正です');return}sendAction({type:'discard',indices});selected.clear()};$('drawDeck').onclick=()=>sendAction({type:'draw',source:'deck'});$('drawFace').onclick=()=>sendAction({type:'draw',source:'face'});$('yaniv').onclick=()=>sendAction({type:'yaniv'});
 function allPlayersAcknowledged(){return Boolean(state?.status==='done'&&state.result&&!state.result.bonus?.pending&&state.players.length>=2&&state.players.every(p=>state.result.acks?.[p.uid]===true));}
@@ -610,7 +666,7 @@ async function startNextRound(){
   await publish();
   if(exiting[uid])await transferHost(survivors[0].uid);
   notice(`${state.players[state.turn]?.name}さんから新しいゲームを開始します`);
- }catch(e){notice('次のゲームの開始に失敗: '+e.message)}finally{startingNext=false;}
+ }catch(e){notice('次のゲームの開始に失敗: '+e.message)}finally{startingNext=false;drain();}
 }
 async function transferHost(nextUid){
  if(!host||!hostToken||!nextUid||nextUid===uid)return;
