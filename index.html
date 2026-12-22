@@ -80,26 +80,32 @@ body{color:#f5f5f7;color-scheme:dark}button{color-scheme:light}input{background:
 @media(max-height:650px){.bonus-result{padding:4px}.bonus-slots{margin:2px 0}#result .bonus-slot .bonus-card{height:42px;width:34px;font-size:15px}}
 /* Read-only spectator layout */
 #spectatorBar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#18333c;border-color:#468194;padding:8px 10px;color:#c5edff}
-#spectatorBar button,#spectatorResultExit{background:#31576a;color:#fff;padding:8px 12px;font-size:14px}
+#spectatorBar button,#spectatorResultExit,#spectatorResultJoin{background:#31576a;color:#fff;padding:8px 12px;font-size:14px}
+#spectatorBar{flex-wrap:wrap}#spectatorBar .spectator-buttons{display:flex;flex-wrap:wrap;gap:4px}#spectatorBar #spectatorJoin,#spectatorResultJoin{background:#ffda53;color:#222}#spectatorJoinHint{display:block;font-size:12px;margin-top:4px;color:#d3eaf4}#spectatorResultJoin{margin:2px 3px;min-height:40px}
 #spectate{background:#31576a;color:#fff}
 #bonusMode{font-size:15px;padding:8px;border:1px solid #52525b;border-radius:8px;background:#272730;color:#fff;max-width:100%}
 body.spectator-mode .player-only{display:none!important}
 body.spectator-mode #game .card{cursor:default}
+@media(max-height:720px){.result-players.six-players{gap:3px}.result-players.six-players .result-person{padding:3px 5px;gap:1px}.result-players.six-players .result-card{height:26px;min-width:22px;font-size:12px}.result-players.six-players .result-person-top{font-size:11px}.result-players.six-players .result-delta{font-size:14px}}
+
+.host-state{font-size:11px;color:#b8d9f4;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.host-state.waiting{color:#ffda78;font-weight:700}
+#hostPassControls{margin:8px 0;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#hostPassTarget{min-width:110px;max-width:65%;font-size:14px;padding:7px;border:1px solid #52525b;border-radius:7px;background:#272730;color:#fff}
+#hostClaim,#hostPass{background:#ffda53;color:#222}
 </style>
-</head><body><div id="luckyCutin" class="lucky-cutin hidden" aria-live="polite"><div class="cutin-core"><div class="cutin-glow"></div><div id="luckyCard" class="cutin-card"></div><div id="luckyMessage" class="cutin-text"></div></div></div><div id="yanivCutin" class="yaniv-cutin hidden" aria-live="assertive"></div><div id="rateAnnouncement" class="hidden" role="status" aria-live="polite"></div><main><h1>ヤニブオンライン</h1><div id="connection" class="panel status">Firebaseへ接続中…</div>
-<div class="turn-notify-settings"><button id="turnNotifyToggle" type="button">手番通知：ON</button><button id="turnNotifyTest" type="button">通知テスト</button><small id="turnNotifyHint"></small></div><section id="lobby" class="panel hidden"><h2>ルーム作成・参加</h2><div>名前 <input id="playerName" maxlength="18" placeholder="プレイヤー名" value="プレイヤー"></div><div class="rate-panel"><label for="baseRate">ルーム作成時の基本レート</label><select id="baseRate"><option value="50">50（標準）</option><option value="100">100</option><option value="150">150</option><option value="200">200</option><option value="250">250</option><option value="300">300</option></select></div><details class="rate-options" open><summary>ルーム詳細設定</summary><label><input type="checkbox" id="rateHigh" checked>10・J・Q・Kでレートアップ（＋50）</label><label><input type="checkbox" id="rateJoker" checked>ジョーカーでレートアップ（＋50）</label><small>初期場札のみ対象。ジョーカーは設定に関係なく配り直します。</small><label for="bonusMode">2人対戦専用：裏向き2枚の追加精算</label><select id="bonusMode"><option value="off">OFF（通常ルール）</option><option value="hard">ハード（従来の精算）</option><option value="soft">ソフト（追加精算のみ半レート）</option></select><small>一致した数字は全枚消去・減点、非一致で加点。数字札優先、ジョーカーは残りの最高数字を消去。ソフトは追加札1枚ごとに精算額を50点単位に切り上げ、返し・天和の追加精算は通常レート。3人以上では無効です。</small></details><div class="row"><button id="create">ルーム作成</button><input id="roomCode" placeholder="6桁の数字" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button id="join">参加</button><button id="spectate" type="button">観戦</button></div><p class="muted">2〜5人で対戦できます。観戦者は対戦人数に含まれません。</p></section>
-<div id="spectatorBar" class="panel hidden"><div><strong>観戦モード</strong> ｜ <span id="spectatorRoom"></span><br><small>手札は非公開・操作不可</small></div><button id="spectatorExit" type="button">観戦終了</button></div><section id="waiting" class="panel hidden"><h2>ルーム <span id="roomLabel"></span></h2><div id="lobbyRate" class="warn-rate"></div><div id="memberList"></div><div class="share-area"><div>友達を招待</div><div class="share-code" id="inviteCode"></div><div class="row"><button id="shareRoom" type="button">📤 LINEなどで共有</button><button id="copyInvite" type="button">招待文をコピー</button><button id="copyPasskey" type="button">パスキーのみコピー</button></div><p class="share-tip">共有できない場合は招待文をコピーしてLINEなどに貼り付けてください。</p></div><button id="startGame" class="player-only">対戦開始（ホストのみ）</button><button id="leaveRoom" class="player-only">退出する</button><p class="muted player-only">通信が切れても同じ端末・ブラウザで復帰できます。ホスト不在時は約20秒で参加者に自動引き継ぎします。</p></section>
-<section id="game" class="hidden"><div class="panel"><div id="roundText"></div><div id="turnAlert" class="hidden" role="status" aria-live="polite">あなたの番！</div><div class="players" id="players"></div><div class="row"><button id="escapeRoom" class="hidden" type="button">通信待ちを終了して退出</button><button id="reserveExit" class="exit-toggle player-only" type="button">このゲーム終了後に退出：OFF</button></div><div class="info" id="lastPickup">直前の行動：まだありません</div><details class="scoreboard"><summary>部屋の累積得点（退出者含む）</summary><div id="scoreBoard"></div></details></div>
+</head><body><div id="luckyCutin" class="lucky-cutin hidden" aria-live="polite"><div class="cutin-core"><div class="cutin-glow"></div><div id="luckyCard" class="cutin-card"></div><div id="luckyMessage" class="cutin-text"></div></div></div><div id="yanivCutin" class="yaniv-cutin hidden" aria-live="assertive"></div><div id="rateAnnouncement" class="hidden" role="status" aria-live="polite"></div><main><h1>ヤニブオンライン</h1><section id="accountPanel"></section><div id="connection" class="panel status">Firebaseへ接続中…</div>
+<div class="turn-notify-settings"><button id="turnNotifyToggle" type="button">手番通知：ON</button><button id="turnNotifyTest" type="button">通知テスト</button><small id="turnNotifyHint"></small></div><section id="lobby" class="panel hidden"><h2>ルーム作成・参加</h2><div>名前 <input id="playerName" readonly maxlength="18" placeholder="プレイヤー名" value="プレイヤー"></div><div class="rate-panel"><label for="baseRate">ルーム作成時の基本レート</label><select id="baseRate"><option value="50">50（標準）</option><option value="100">100</option><option value="150">150</option><option value="200">200</option><option value="250">250</option><option value="300">300</option></select></div><details class="rate-options" open><summary>ルーム詳細設定</summary><label><input type="checkbox" id="rateHigh" checked>10・J・Q・Kでレートアップ（＋50）</label><label><input type="checkbox" id="rateJoker" checked>ジョーカーでレートアップ（＋50）</label><small>初期場札のみ対象。ジョーカーは設定に関係なく配り直します。</small><label for="bonusMode">2人対戦専用：裏向き2枚の追加精算</label><select id="bonusMode"><option value="off">OFF（通常ルール）</option><option value="hard">ハード（従来の精算）</option><option value="soft">ソフト（追加精算のみ半レート）</option></select><small>一致した数字は全枚消去・減点、非一致で加点。数字札優先、ジョーカーは残りの最高数字を消去。ソフトは追加札1枚ごとに精算額を50点単位に切り上げ、返し・天和の追加精算は通常レート。3人以上では無効です。</small></details><div class="row"><button id="create">ルーム作成</button><input id="roomCode" placeholder="6桁の数字" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button id="join">参加</button><button id="spectate" type="button">観戦</button></div><p class="muted">2〜6人で対戦できます。観戦者は対戦人数に含まれません。</p></section>
+<div id="spectatorBar" class="panel hidden"><div><strong>観戦モード</strong> ｜ <span id="spectatorRoom"></span><br><small>手札は非公開・操作不可</small><small id="spectatorJoinHint"></small></div><div class="spectator-buttons"><button id="spectatorJoin" type="button">次のゲームから参加</button><button id="spectatorExit" type="button">観戦終了</button></div></div><section id="waiting" class="panel hidden"><h2>ルーム <span id="roomLabel"></span></h2><div id="lobbyRate" class="warn-rate"></div><div id="lobbyHostState" class="host-state" role="status"></div><div id="memberList"></div><div class="share-area"><div>友達を招待</div><div class="share-code" id="inviteCode"></div><div class="row"><button id="shareRoom" type="button">📤 LINEなどで共有</button><button id="copyInvite" type="button">招待文をコピー</button><button id="copyPasskey" type="button">パスキーのみコピー</button></div><p class="share-tip">共有できない場合は招待文をコピーしてLINEなどに貼り付けてください。</p></div><button id="startGame" class="player-only">対戦開始（ホストのみ）</button><button id="leaveRoom" class="player-only">退出する</button><p class="muted player-only">通信が切れても同じ端末・ブラウザで復帰できます。ホスト不在時は約20秒で参加者に自動引き継ぎします。</p></section>
+<section id="game" class="hidden"><div class="panel"><div id="roundText"></div><div id="gameHostState" class="host-state" role="status"></div><div id="turnAlert" class="hidden" role="status" aria-live="polite">あなたの番！</div><div class="players" id="players"></div><div class="row"><button id="escapeRoom" class="hidden" type="button">通信待ちを終了して退出</button><button id="reserveExit" class="exit-toggle player-only" type="button">このゲーム終了後に退出：OFF</button></div><div class="info" id="lastPickup">直前の行動：まだありません</div><details class="scoreboard"><summary>部屋の累積得点（退出者含む）</summary><div id="scoreBoard"></div></details></div>
 <div class="panel"><div class="row"><div><strong>山札</strong><div class="card back" id="deckCard">🂠</div><small id="deckCount"></small><small id="deckPickupHint" class="pickup-tag hidden">取得可能</small></div><div><strong>場札</strong><div id="faceCards" class="cards"></div></div><div id="bonusTable" class="hidden"><strong id="bonusTableTitle">追加精算札</strong><div class="bonus-backs"><div class="card back" aria-label="裏向きの追加札1">🂠</div><div class="card back" aria-label="裏向きの追加札2">🂠</div></div></div></div><div class="row player-only"><button id="drawDeck">山札から引く</button><button id="drawFace">捨てる前の場札を取る</button></div></div>
-<div class="panel"><div id="status" class="status"></div><div class="player-only"><h3>自分の手札 <span id="myCount"></span></h3><div class="row"><button id="sortHand">数字の大きい順に並べる：OFF</button></div><div id="myHand" class="cards"></div><div class="row"><button id="discard">選択したカードを捨てる</button><button id="yaniv">ヤニブ宣言</button></div></div><details class="rules-help player-only"><summary>遊び方</summary><small>自分のターンの開始時、手札合計が5点以下ならヤニブを宣言できます。最初の1周目に捨てる前のヤニブが成功すると天和（返しと同じ2倍得点）です。返された場合は通常のヤニブ返しが成立します。捨てる場合はカードを選択 → 捨てる → 山札または捨てる前の場札から1枚取ります。</small></details></div>
-<div id="result" class="panel hidden"><h2>ゲーム結果</h2><div id="resultText"></div><div class="result-footer"><p id="countdown" class="status"></p><button id="resultOk" class="player-only">次のゲームへ</button><button id="spectatorResultExit" type="button" class="hidden">観戦終了</button><small id="resultFooterHint">全員確認で即開始／未確認でも10秒後に開始</small></div></div></section><section id="roomFinished" class="closed-panel hidden"><h2 id="finishedTitle">部屋の対戦が終了しました</h2><div id="finishedScore"></div><p id="finishedMessage"></p><button id="backLobby" type="button">ロビー画面へ戻る</button></section>
-<section id="ledgerPanel" class="ledger-panel hidden"><div class="ledger-head"><h3>📋 対戦履歴・精算表</h3><div class="ledger-actions"><button id="copySettlement" type="button">精算表をコピー</button><button id="downloadHistory" type="button">履歴CSV</button></div></div><div id="ledgerSummary"></div><h4>精算表（部屋の開始からの累計）</h4><div id="settlementTable" class="ledger-scroll"></div><p class="ledger-meta">プラスは受取額、マイナスは支払額です。退出した人も部屋が終了するまで表示します。現金の受け渡しは未処理です。</p><h4>精算の送金先（相殺後）</h4><div id="settlementTransfers"></div><h4>ゲーム別の対戦履歴</h4><div id="historyList" class="history-list"></div></section><div class="panel" id="recoveryPanel"><strong>接続・進行状況</strong><div id="recoveryStatus">参加後に表示します</div><button id="retryReconnect" type="button">ルームに再接続する</button><button id="forgetRoom" type="button">前回の部屋への自動復帰を解除</button></div><div class="panel"><strong>お知らせ</strong><div id="notice" aria-live="polite">ルームに参加してください。</div></div></main>
+<div class="panel"><div id="status" class="status"></div><div class="player-only"><h3>自分の手札 <span id="myCount"></span></h3><div class="row"><button id="sortHand">数字の大きい順に並べる：OFF</button></div><div id="myHand" class="cards"></div><div class="row"><button id="discard">選択したカードを捨てる</button><button id="yaniv">ヤニブ宣言</button></div></div><details class="rules-help player-only"><summary>遊び方</summary><small>自分のターンの開始時、手札合計が5点以下ならヤニブを宣言できます。最初の1周目に捨てる前のヤニブが成功すると天和（返しと同じ2倍得点）です。返された場合は通常のヤニブ返しが成立します。宣言者以下かつ相手の中で手札合計が最小の人だけが返し成功です。最小点数が同点の相手が複数いる場合、宣言者の支払額をその人たちで均等分配します。50点未満の端数は出さず、余った50点単位を抽選で配ります。捨てる場合はカードを選択 → 捨てる → 山札または捨てる前の場札から1枚取ります。</small></details></div>
+<div id="result" class="panel hidden"><h2>ゲーム結果</h2><div id="resultHostState" class="host-state" role="status"></div><div id="resultText"></div><div class="result-footer"><p id="countdown" class="status"></p><button id="resultOk" class="player-only">次のゲームへ</button><button id="spectatorResultJoin" type="button" class="hidden">次のゲームから参加</button><button id="spectatorResultExit" type="button" class="hidden">観戦終了</button><small id="resultFooterHint">全員確認で即開始／未確認でも10秒後に開始</small></div></div></section><section id="roomFinished" class="closed-panel hidden"><h2 id="finishedTitle">部屋の対戦が終了しました</h2><div id="finishedScore"></div><p id="finishedMessage"></p><button id="backLobby" type="button">ロビー画面へ戻る</button></section>
+<section id="ledgerPanel" class="ledger-panel hidden"><div class="ledger-head"><h3>📋 対戦履歴・精算表</h3><div class="ledger-actions"><button id="copySettlement" type="button">精算表をコピー</button><button id="downloadHistory" type="button">履歴CSV</button></div></div><div id="ledgerSummary"></div><h4>精算表（部屋の開始からの累計）</h4><div id="settlementTable" class="ledger-scroll"></div><p class="ledger-meta">プラスは受取額、マイナスは支払額です。退出した人も部屋が終了するまで表示します。現金の受け渡しは未処理です。</p><h4>精算の送金先（相殺後）</h4><div id="settlementTransfers"></div><h4>ゲーム別の対戦履歴</h4><div id="historyList" class="history-list"></div></section><div class="panel" id="recoveryPanel"><strong>接続・進行状況</strong><div id="recoveryStatus">参加後に表示します</div><div id="hostPassControls" class="hidden"><label for="hostPassTarget">ホスト交代先</label><select id="hostPassTarget"></select><button id="hostPass" type="button">ホストを交代</button></div><button id="hostClaim" type="button" class="hidden">ホストを引き継ぐ</button><button id="retryReconnect" type="button">ルームに再接続する</button><button id="forgetRoom" type="button">前回の部屋への自動復帰を解除</button></div><div class="panel"><strong>お知らせ</strong><div id="notice" aria-live="polite">ルームに参加してください。</div></div></main>
 <script type="module">
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import {getAuth,signInAnonymously,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {accountAuth,mountAccount} from './account.js';
 import {getDatabase,ref,get,set,update,onValue,onChildAdded,push,remove,runTransaction,onDisconnect,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
-const firebaseConfig={apiKey:'AIzaSyD7yUoiaQBtGcPqM6g4O_G4IL57s3Paujk',authDomain:'vinay-ac95d.firebaseapp.com',databaseURL:'https://vinay-ac95d-default-rtdb.firebaseio.com/',projectId:'vinay-ac95d',storageBucket:'vinay-ac95d.firebasestorage.app',messagingSenderId:'417363884808',appId:'1:417363884808:web:e38cd0bf5f27c003938abd',measurementId:'G-1RDYZS9GP5'};
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
+const app=accountAuth.app,auth=accountAuth,db=getDatabase(app);
 const $=x=>document.getElementById(x);const show=(id,yes)=>$(id).classList.toggle('hidden',!yes);const notice=x=>{$('notice').textContent=x};const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const val=c=>c.r==='Joker'?0:c.r==='A'?1:c.r==='J'?11:c.r==='Q'?12:c.r==='K'?13:Number(c.r),label=c=>c.r==='Joker'?'🃏':c.r+suit(c).symbol;
 const suits=[{symbol:'♠',name:'spade'},{symbol:'♥',name:'heart'},{symbol:'♦',name:'diamond'},{symbol:'♣',name:'club'}];
@@ -117,15 +123,17 @@ const fresh=()=>shuffle([...ranks.flatMap(r=>Array.from({length:4},(_,i)=>({r,id
 const sum=h=>h.reduce((s,c)=>s+val(c),0);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let uid=null,room=null,host=false,publicState=null,members={},ownHand=[],state=null,selected=new Set(),listenerStops=[],processing=false,actionSeen=new Set(),handFingerprint="";
 let hostToken=null,hostStarting=false,hostTransition=false,connectionOnline=true,lastHostCheck=0,lastLeaseRenew=0,presenceStop=null,ownPresence=null;
-const LEASE_MS=18000,HEARTBEAT_MS=5000,ROOM_KEY="yanibu-last-room-v3";
+const LEASE_MS=18000,HEARTBEAT_MS=5000,HANDOFF_GRACE_MS=1800,HANDOFF_STAGGER_MS=750,ROOM_KEY="yanibu-last-room-v3";
 let serverClockOffset=0;
 const serverNow=()=>Date.now()+serverClockOffset;
 onValue(ref(db,'.info/serverTimeOffset'),snap=>{serverClockOffset=Number(snap.val())||0;});
 const instanceToken=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
-const playerColors=['#ff9696','#83c7ff','#ffe381','#c8a9ff','#a5e6ac'];
+const MAX_PLAYERS=6;
+const playerColors=['#ff9696','#83c7ff','#ffe381','#c8a9ff','#a5e6ac','#ffb776'];
 let sortDescending=false,resultRound=null,startingNext=false,startingGame=false,actionStops=[];
-let spectating=false,spectatorJoining=false,playerJoining=false;
-let publishedSnapshot=null,leaseBusy=false;
+let spectating=false,spectatorJoining=false,playerJoining=false,joinReserved=false,joinRequestBusy=false,joinRequestSeen=false,admittingPlayer=false;
+let lastRoundRetry=0;const watchedActionUids=new Map();
+let publishedSnapshot=null,leaseBusy=false,hostRetryAt=0;
 let cutinTimer=null,yanivCutinTimer=null,handInitialized=false,previousHandCount=null,shownResultEffectKey="";let leftRoomView=false;
 
 // Notify once per turn, not on heartbeat, hand updates or discard/draw phase changes.
@@ -174,7 +182,7 @@ try{const incoming=new URL(window.location.href).searchParams.get('room');if(inc
 
 const path=s=>ref(db,'rooms/'+room+'/'+s),playerIndex=()=>publicState?.players?.findIndex(p=>p.uid===uid)??-1;
 function valid(cards){if(!cards.length)return false;if(cards.length===1)return true;const non=cards.filter(c=>c.r!=='Joker'),j=cards.length-non.length;if(non.length&&non.every(c=>val(c)===val(non[0])))return true;if(cards.length<3)return false;const nums=non.map(val);if(new Set(nums).size!==nums.length)return false;for(let n=1;n+cards.length-1<=13;n++)if(nums.every(x=>x>=n&&x<n+cards.length))return true;return false;}
-function initialGame(players,round=1,scores=null,startUid=null,baseRate=50,scoreBoard=null,options=rateOptions(null)){const startTurn=Math.max(0,players.findIndex(p=>p.uid===startUid));let deck,face,rate=baseRate,hands;let tries=0;do{deck=fresh();hands=players.map(()=>[]);for(let j=0;j<5;j++)hands.forEach(h=>h.push(deck.pop()));face=deck.pop();if(face.r==='Joker'&&options.joker)rate+=50;tries++;}while(face.r==='Joker'&&tries<100);if(options.high&&(options.includeTen?val(face)>=10:['J','Q','K'].includes(face.r)))rate+=50;const bonusCards=options.bonusTwo&&players.length===2?[deck.pop(),deck.pop()]:[];return {bonusTwo:options.bonusTwo===true,bonusMode:bonusMode(options),bonusCards,players:players.map((p,i)=>({...p,hand:hands[i],score:scores?.[i]??0})),baseRate,rateHigh:options.high,rateJoker:options.joker,rateIncludeTen:options.includeTen,history:[],scoreBoard:scoreBoard||Object.fromEntries(players.map((p,i)=>[p.uid,{name:p.name,score:scores?.[i]??0,departed:false}])),exitPending:{},deck,discard:[face],face,shown:[face],oldFace:null,round,rate,turnsCompleted:0,turn:startTurn,starterUid:players[startTurn].uid,phase:'discard',status:'playing',result:null,lastPickup:null,lastActions:{}};}
+function initialGame(players,round=1,scores=null,startUid=null,baseRate=50,scoreBoard=null,options=rateOptions(null)){if(players.length<2||players.length>MAX_PLAYERS)throw Error('2〜'+MAX_PLAYERS+'人で開始してください');const startTurn=Math.max(0,players.findIndex(p=>p.uid===startUid));let deck,face,rate=baseRate,hands;let tries=0;do{deck=fresh();hands=players.map(()=>[]);for(let j=0;j<5;j++)hands.forEach(h=>h.push(deck.pop()));face=deck.pop();if(face.r==='Joker'&&options.joker)rate+=50;tries++;}while(face.r==='Joker'&&tries<100);if(options.high&&(options.includeTen?val(face)>=10:['J','Q','K'].includes(face.r)))rate+=50;const bonusCards=options.bonusTwo&&players.length===2?[deck.pop(),deck.pop()]:[];return {bonusTwo:options.bonusTwo===true,bonusMode:bonusMode(options),bonusCards,players:players.map((p,i)=>({...p,hand:hands[i],score:scores?.[i]??0})),baseRate,rateHigh:options.high,rateJoker:options.joker,rateIncludeTen:options.includeTen,history:[],scoreBoard:scoreBoard||Object.fromEntries(players.map((p,i)=>[p.uid,{name:p.name,score:scores?.[i]??0,departed:false}])),exitPending:{},deck,discard:[face],face,shown:[face],oldFace:null,round,rate,turnsCompleted:0,turn:startTurn,starterUid:players[startTurn].uid,phase:'discard',status:'playing',result:null,lastPickup:null,lastActions:{}};}
 function pub(){return {hostToken:hostToken||state.hostToken||null,leaseUntil:serverNow()+LEASE_MS,hostUid:state.hostUid||state.players[0]?.uid,status:state.status,baseRate:state.baseRate,rateHigh:rateOptions(state).high,rateJoker:rateOptions(state).joker,rateIncludeTen:rateOptions(state).includeTen,bonusTwo:state.bonusTwo===true,bonusMode:bonusMode(state),bonusCount:state.bonusCards?.length||0,scoreBoard:state.scoreBoard,history:state.history||[],exitPending:state.exitPending||{},players:state.players.map(p=>({uid:p.uid,name:p.name,score:p.score})),handCounts:state.players.map(p=>p.hand.length),deckCount:state.deck.length,face:state.face,shown:state.shown,oldFace:state.phase==='draw'?state.oldFace:null,round:state.round,rate:state.rate,turnsCompleted:state.turnsCompleted,turn:state.turn,starterUid:state.starterUid,phase:state.phase,result:state.result||null,lastPickup:state.lastPickup||null,lastActions:state.lastActions||{},updatedAt:serverTimestamp()};}
 // Keep the current Firebase schema. Only send changed paths after the initial
 // snapshot. The engine, public view, private hands and processed action remain atomic.
@@ -211,13 +219,14 @@ function buildPublishWrites(previous,next,doneAction){
  if(doneAction)writes['actions/'+doneAction.user+'/'+doneAction.key]=null;
  return writes;
 }
-async function publish(doneAction=null){
+async function publish(doneAction=null,admissions=[]){
  if(roomExpired||expiryReason(publicState)||!host||!state||!hostToken||publicState?.hostToken!==hostToken)throw Error('ホスト権限が切り替わりました');
  state.hostUid=uid;state.hostToken=hostToken;
  const code=room,token=hostToken;
  const next={engine:structuredClone(state),public:structuredClone(pub()),hands:Object.fromEntries(state.players.map(p=>[p.uid,structuredClone(p.hand)]))};
  const previous=publishedSnapshot?.room===code&&publishedSnapshot?.token===token?publishedSnapshot.data:null;
  const writes=buildPublishWrites(previous,next,doneAction);
+ for(const a of admissions){writes['members/'+a.uid]={name:a.name,joinedAt:a.requestedAt};writes['joinRequests/'+a.uid]=null;}
  try{
   await update(ref(db,'rooms/'+code),writes);
   // Only a server-acknowledged baseline is safe for subsequent patches.
@@ -232,9 +241,28 @@ async function publish(doneAction=null){
 // Renew only the lease number, rather than downloading/uploading the public
 // snapshot and all previous results in a public-root transaction every 5 seconds.
 // Existing security rules check the host UID and the merged public record.
+function currentHostSession(code,token){
+ return Boolean(code&&token&&room===code&&host&&hostToken===token&&!roomExpired&&publicState?.hostUid===uid&&publicState?.hostToken===token);
+}
+function eligibleHost(p,id){
+ return Boolean(p&&id&&members[id]&&['lobby','playing','done'].includes(p.status)&&(p.status==='lobby'||p.players?.some(x=>x.uid===id)));
+}
+function hostCandidates(p){
+ if(!p)return [];
+ const ids=p.status==='lobby'?Object.entries(members).sort(([a,x],[b,y])=>(x.joinedAt||0)-(y.joinedAt||0)||a.localeCompare(b)).map(([id])=>id):(p.players||[]).map(x=>x.uid);
+ return ids.filter(id=>id!==p.hostUid&&eligibleHost(p,id));
+}
+function canClaimHost(p,manual=false,now=serverNow()){
+ if(!p||!eligibleHost(p,uid)||uid===p.hostUid||!Number.isFinite(p.leaseUntil))return false;
+ const position=hostCandidates(p).indexOf(uid);
+ if(position<0)return false;
+ // The first foreground, connected candidate normally takes over. A stale
+ // presence entry must not prevent another candidate from acquiring the lease.
+ return now>=p.leaseUntil+HANDOFF_GRACE_MS+(manual?0:position*HANDOFF_STAGGER_MS);
+}
 async function renewLease(){
  if(roomExpired||expiryReason(publicState)||!host||!hostToken||!room||!connectionOnline||hostTransition||hostStarting||startingGame||startingNext||processing||leaseBusy||document.hidden||
-   publicState?.hostToken!==hostToken||publicState?.hostUid!==uid||!['lobby','playing','done'].includes(publicState.status))return;
+   publicState?.hostToken!==hostToken||publicState?.hostUid!==uid||!eligibleHost(publicState,uid)||(publicState.status!=='lobby'&&!state))return;
  const now=Date.now();if(now-lastLeaseRenew<HEARTBEAT_MS)return;
  const code=room,token=hostToken;lastLeaseRenew=now;leaseBusy=true;
  try{
@@ -245,43 +273,48 @@ async function renewLease(){
   if(room===code&&hostToken===token)lastLeaseRenew=0;
  }finally{leaseBusy=false;}
 }
-function stopHosting(){actionStops.forEach(f=>f());actionStops=[];queue.length=0;actionSeen.clear();state=null;publishedSnapshot=null;}
+function stopHosting(){actionStops.forEach(f=>f());actionStops=[];watchedActionUids.clear();queue.length=0;actionSeen.clear();state=null;publishedSnapshot=null;}
 async function beginHosting(){
- if(spectating||roomExpired||expiryReason(publicState)||hostStarting||!room||!host||!hostToken||!publicState||!['playing','done'].includes(publicState.status))return;
+ if(spectating||roomExpired||expiryReason(publicState)||hostStarting||state||!connectionOnline||Date.now()<hostRetryAt||!eligibleHost(publicState,uid)||!currentHostSession(room,hostToken)||publicState.status==='lobby')return;
  const code=room,token=hostToken;hostStarting=true;
  try{
-  const snap=await get(path('engine'));
+  const snap=await get(ref(db,'rooms/'+code+'/engine'));
   if(!snap.exists())throw Error('復旧用のゲーム情報がありません');
-  if(room!==code||hostToken!==token||!host||publicState?.hostUid!==uid||publicState?.hostToken!==hostToken)return;
-  publishedSnapshot=null;state=snap.val();state.hostUid=uid;state.hostToken=hostToken;
-  // Realtime Database omits empty arrays/maps. Restore them on host recovery
-  // (including a player who discarded their entire hand before drawing).
-  state.deck=state.deck||[];state.discard=state.discard||[];state.history=state.history||[];
-  state.players.forEach(p=>{p.hand=p.hand||[];});
-  // A prior host may have already committed the action before disconnecting.
-  state.processedActions=state.processedActions||{};
+  if(!currentHostSession(code,token)||!eligibleHost(publicState,uid))return;
+  publishedSnapshot=null;
+  const recovered=snap.val();
+  if(!Array.isArray(recovered.players)||!recovered.players.some(p=>p.uid===uid))throw Error('復旧用の参加情報がありません');
+  recovered.hostUid=uid;recovered.hostToken=token;
+  // Firebase omits empty arrays/maps. Restore these after drawing or discarding.
+  recovered.deck=recovered.deck||[];recovered.discard=recovered.discard||[];recovered.history=recovered.history||[];
+  recovered.players.forEach(p=>{p.hand=p.hand||[];});
+  recovered.processedActions=recovered.processedActions||{};
+  state=recovered;hostRetryAt=0;lastLeaseRenew=0;
   watchActions();
   notice('ホストとしてゲームの進行を再開しました');
- }catch(e){notice('ゲーム復帰に失敗: '+e.message)}finally{hostStarting=false;}
+ }catch(e){
+  if(currentHostSession(code,token)){hostRetryAt=Date.now()+2000;notice('ゲーム復帰を再試行します: '+e.message);}
+ }finally{hostStarting=false;drain();}
 }
-async function checkHostHandoff(){
- if(spectating||roomExpired||expiryReason(publicState)||!room||host||!connectionOnline||!publicState||!['lobby','playing','done'].includes(publicState.status))return;
- if(!(publicState.status==='lobby'?Boolean(members[uid]):publicState.players?.some(p=>p.uid===uid))||leftRoomView)return;
- const now=serverNow();if(Date.now()-lastHostCheck<2600||now<(publicState.leaseUntil||0)+1800)return;
- // Prefer members with earlier seats. A disconnected member is skipped.
- const active=(publicState.status==='lobby'?Object.entries(members).sort((a,b)=>(a[1].joinedAt||0)-(b[1].joinedAt||0)).map(([id])=>id):publicState.players.map(p=>p.uid)).filter(id=>id!==publicState.hostUid&&members[id]&&presenceOnline[id]);
- if(!active.length||active[0]!==uid)return;
- lastHostCheck=Date.now();
+async function checkHostHandoff(manual=false){
+ if(spectating||roomExpired||expiryReason(publicState)||!room||host||hostTransition||!connectionOnline||document.hidden||leftRoomView||!canClaimHost(publicState,manual))return false;
+ if(!manual&&Date.now()-lastHostCheck<2000)return false;
+ const code=room,oldToken=publicState.hostToken,me=uid,token=instanceToken();
+ lastHostCheck=Date.now();hostTransition=true;updateRecoveryStatus();
  try{
-  const token=instanceToken();
-  const result=await runTransaction(path('public'),current=>{
-   if(!current||expiryReason(current)||!['lobby','playing','done'].includes(current.status)||serverNow()<Number(current.leaseUntil||0)+1800)return;
-   if(current.status==='lobby'?!members[uid]:!current.players?.some(p=>p.uid===uid))return;
-   current.hostUid=uid;current.hostToken=token;current.leaseUntil=serverNow()+LEASE_MS;
-   return current;
+  const result=await runTransaction(ref(db,'rooms/'+code+'/public'),current=>{
+   if(room!==code||uid!==me||!connectionOnline||document.hidden||!current||current.hostToken!==oldToken||expiryReason(current)||!canClaimHost(current,manual))return;
+   return {...current,hostUid:me,hostToken:token,leaseUntil:serverNow()+LEASE_MS};
   },{applyLocally:false});
-  if(result.committed){host=true;hostToken=token;publicState=result.snapshot.val();await beginHosting();}
- }catch(e){notice('ホスト引き継ぎ待機中: '+e.message)}
+  // The public listener is authoritative. Do not overwrite a more recent
+  // snapshot or re-grant ownership from a delayed transaction response.
+  if(result.committed&&room===code&&!roomExpired){
+   notice('ホストの引き継ぎに成功しました');
+   if(currentHostSession(code,token))await beginHosting();
+  }
+  return result.committed;
+ }catch(e){if(room===code)notice('ホスト引き継ぎを再試行します: '+e.message);return false;}
+ finally{hostTransition=false;updateRecoveryStatus();drain();}
 }
 let presenceOnline={}, presenceReady=false, aloneSince=0, expiryBusy=false, roomExpired=false;
 const OFFLINE_LIMIT=30*60*1000, IDLE_LIMIT=2*60*60*1000;
@@ -292,7 +325,7 @@ function expiryReason(p,now=serverNow()){
  return null;
 }
 function showExpired(p){
- roomExpired=true;if(!spectating)localStorage.removeItem(ROOM_KEY);stopHosting();host=false;hostToken=null;
+ roomExpired=true;if(!spectating||localStorage.getItem(ROOM_KEY)===room)localStorage.removeItem(ROOM_KEY);stopHosting();host=false;hostToken=null;
  publicState={...p,status:'closed'};leftRoomView=true;show('lobby',false);render();updateRecoveryStatus();
  $('finishedMessage').textContent='長時間放置された部屋を終了しました。未決着のゲームは無効です。確定済みの得点・履歴は下に残っています。';
  const code=room;
@@ -312,7 +345,7 @@ function updateEscape(){
  show('escapeRoom',Boolean(alone&&Date.now()-aloneSince>=60000));
 }
 $('escapeRoom').onclick=()=>{updateEscape();if($('escapeRoom').classList.contains('hidden'))return;if(confirm('他の参加者が1分以上不在です。未決着のゲームから離れ、自動復帰を解除しますか？'))resetRoomUI('通信待ちを終了しました。確定済みの得点は部屋に残ります。');};
-$('forgetRoom').onclick=()=>{if(spectating){resetRoomUI('観戦を終了しました');return;}if(room&&!roomExpired&&!leftRoomView&&publicState?.status==='playing'&&connectionOnline){notice('対戦中は退出予約を利用してください。');return;}if(confirm('前回の部屋への自動復帰を解除しますか？'))resetRoomUI('自動復帰を解除しました。新しい部屋を作成できます。');};
+$('forgetRoom').onclick=()=>{if(spectating){leaveSpectator();return;}if(room&&!roomExpired&&!leftRoomView&&publicState?.status==='playing'&&connectionOnline){notice('対戦中は退出予約を利用してください。');return;}if(confirm('前回の部屋への自動復帰を解除しますか？'))resetRoomUI('自動復帰を解除しました。新しい部屋を作成できます。');};
 async function startPresence(){
  if(spectating||roomExpired||!room||!uid||publicState?.status==='closed')return;
  const r=path('presence/'+uid);
@@ -327,19 +360,43 @@ async function startRoomConnection(){
   connectionOnline=Boolean(snap.val());
   $('connection').textContent=connectionOnline?'接続済み（匿名認証）':'通信が切断されました。再接続しています…';
   if(connectionOnline&&room&&!roomExpired&&!expiryReason(publicState))startPresence();
-  if(connectionOnline&&host&&!state&&!roomExpired&&!expiryReason(publicState))beginHosting();
-  updateRecoveryStatus();
+  if(connectionOnline&&!roomExpired&&!expiryReason(publicState)){if(host&&!state)beginHosting();else if(!host)checkHostHandoff();}
+  updateRecoveryStatus();if(spectating)updateJoinReservationUI();
  });
 }
 function updateRecoveryStatus(){
  const target=$('recoveryStatus');if(!target)return;
+ const s=publicState,active=Boolean(room&&s&&!roomExpired&&!leftRoomView&&['lobby','playing','done'].includes(s.status));
+ const candidates=active&&host&&!spectating?hostCandidates(s).filter(id=>presenceOnline[id]):[];
+ const select=$('hostPassTarget'),key=JSON.stringify(candidates.map(id=>[id,members[id]?.name||s.players?.find(p=>p.uid===id)?.name||'プレイヤー']));
+ if(select.dataset.candidates!==key){
+  const old=select.value;select.replaceChildren();
+  for(const id of candidates){const opt=document.createElement('option');opt.value=id;opt.textContent=members[id]?.name||s.players?.find(p=>p.uid===id)?.name||'プレイヤー';select.append(opt);}
+  if(candidates.includes(old))select.value=old;
+  select.dataset.candidates=key;
+ }
+ const showPass=active&&host&&!spectating&&candidates.length>0;
+ show('hostPassControls',showPass);
+ $('hostPass').disabled=!showPass||!connectionOnline||hostTransition||hostStarting||processing||startingGame||startingNext||leaseBusy||(s?.status!=='lobby'&&!state);
+ const claimable=active&&!host&&!spectating&&connectionOnline&&canClaimHost(s,true);
+ show('hostClaim',claimable);$('hostClaim').disabled=!claimable||hostTransition;
+ const hostName=s?.players?.find(p=>p.uid===s.hostUid)?.name||members[s?.hostUid]?.name||'確認中';
+ const expired=active&&Number.isFinite(s.leaseUntil)&&serverNow()>=s.leaseUntil;
+ let info=active?'ホスト：'+hostName+(s.hostUid===uid?'（自分）':''):'';
+ if(active&&!connectionOnline)info+='｜再接続中';
+ else if(active&&hostTransition)info+='｜引き継ぎ中…';
+ else if(expired)info+='｜応答待ち（自動引き継ぎ）';
+ else if(active&&host&&s.status!=='lobby'&&!state)info+='｜進行データ復旧中';
+ for(const id of ['lobbyHostState','gameHostState','resultHostState']){
+  const el=$(id);if(el.textContent!==info)el.textContent=info;el.classList.toggle('waiting',expired||hostTransition);
+ }
  if(!room){target.textContent='未参加';return;}
  if(!connectionOnline){target.textContent='オフライン：ネットワーク回復後に同期します';return;}
- if(publicState?.status==='closed'){target.textContent='この部屋の対戦は終了しています';return;}
- if(spectating){target.textContent='観戦中：対戦の公開情報をリアルタイム表示しています';return;}
- if(publicState?.status==='lobby'){target.textContent='待機中：再読み込み後も同じルームに復帰できます';return;}
- if(host){target.textContent=state?'あなたがホストです（進行データ保存中）':'あなたがホストです（復旧データ読み込み中）';return;}
- const rem=Math.max(0,Math.ceil(((publicState?.leaseUntil||0)-serverNow())/1000));
+ if(s?.status==='closed'||roomExpired){target.textContent='この部屋の対戦は終了しています';return;}
+ if(spectating){updateJoinReservationUI();target.textContent=joinReserved?'観戦中：参加予約中':'観戦中：対戦の公開情報をリアルタイム表示しています';return;}
+ if(hostTransition){target.textContent='ホスト交代の通信中です';return;}
+ if(host){target.textContent=s?.status==='lobby'?'あなたがホストです（待機中）':state?'あなたがホストです（進行データ保存中）':'あなたがホストです（復旧データ読み込み中）';return;}
+ const rem=Math.max(0,Math.ceil(((s?.leaseUntil||0)-serverNow())/1000));
  target.textContent=rem?'ゲームに接続中。ホスト応答期限まで約'+rem+'秒':'ホストの応答待ち・引き継ぎ確認中';
 }
 
@@ -360,7 +417,9 @@ function settle(index){
  const scores=state.players.map(p=>sum(p.hand));
  const caller=scores[index];
  let winner=index;
- const reflected=scores.some((s,i)=>i!==index&&s<=caller);
+ const lowestOpponent=Math.min(...scores.filter((_,i)=>i!==index));
+ const reflectors=scores.map((score,i)=>i!==index&&score===lowestOpponent&&score<=caller?i:-1).filter(i=>i>=0);
+ const reflected=reflectors.length>0;
  // Yaniv-return takes priority over tenhou if any opponent qualifies.
  const tenhou=!reflected&&(state.turnsCompleted??0)<state.players.length;
  if(reflected){
@@ -372,7 +431,7 @@ function settle(index){
  const maxLoserScore=Math.max(...scores.filter((_,i)=>i!==winner));
  const payers=reflected?[index]:scores.map((score,i)=>i!==winner&&score===maxLoserScore?i:-1).filter(i=>i>=0);
  state.status='done';state.phase='done';
- state.result={scores,hands:state.players.map(p=>p.hand.map(c=>({...c}))),declarerUid:state.players[index].uid,winner,winnerUid:state.players[winner].uid,payer:reflected?index:null,payers,amount,reflected,tenhou,round:state.round,acks:{}};
+ state.result={scores,receivers:reflected?reflectors:[winner],hands:state.players.map(p=>p.hand.map(c=>({...c}))),declarerUid:state.players[index].uid,winner,winnerUid:state.players[winner].uid,payer:reflected?index:null,payers,amount,reflected,tenhou,round:state.round,acks:{}};
  if(state.players.length===2&&state.bonusTwo===true&&state.bonusCards?.length===2){
   const mode=bonusMode(state),hardMultiplier=state.rate*((reflected||tenhou)?2:1);
   state.result.bonus={pending:true,loser:payers[0],mode,baseAmount:amount,multiplier:mode==='soft'?hardMultiplier/2:hardMultiplier,adjustment:0,adjustmentAmount:0,revealedCount:0,reveals:{},removed:{}};
@@ -386,15 +445,18 @@ function finalizeResult(amount){
  if(r.finalized)return;
  const {payers,winner,scores,reflected,tenhou}=r;
  const losses=splitLosses(amount,payers.length);
+ // All successful reflectors share the single payment; old saved rounds keep their original winner.
+ const receivers=Array.isArray(r.receivers)&&r.receivers.length?r.receivers:[winner];
+ const gains=splitLosses(losses.reduce((a,b)=>a+b,0),receivers.length);
  const deltas=state.players.map(()=>0);
  payers.forEach((playerIndex,i)=>{deltas[playerIndex]=-losses[i];});
- deltas[winner]=losses.reduce((a,b)=>a+b,0);
+ receivers.forEach((playerIndex,i)=>{deltas[playerIndex]=gains[i];});
  state.players.forEach((p,i)=>{p.score+=deltas[i];state.scoreBoard[p.uid]={name:p.name,score:p.score,departed:false};});
  r.amount=amount;r.deltas=deltas;r.finalized=true;r.endsAt=Date.now()+10000;
  // Append exactly one immutable round record before the atomic Firebase publish.
  const historyRecord={round:state.round,playedAt:Date.now(),rate:state.rate,baseRate:state.baseRate,
   kind:reflected?'reflect':tenhou?'tenhou':'yaniv',declarerUid:r.declarerUid,
-  winnerUid:state.players[winner].uid,amount,...(r.bonus?{bonus:structuredClone(r.bonus)}:{}),
+  winnerUid:state.players[winner].uid,receiverUids:receivers.map(i=>state.players[i].uid),amount,...(r.bonus?{bonus:structuredClone(r.bonus)}:{}),
   participants:state.players.map((p,i)=>({uid:p.uid,name:p.name,handTotal:scores[i],delta:deltas[i],total:p.score,
    paid:payers.includes(i)}))};
  state.history=state.history||[];
@@ -449,6 +511,7 @@ function revealBonus(user,a){
  }
 }
 function action(user,a){
+if(a?.round!==undefined&&a.round!==state?.round)throw Error('前のゲームの操作です');
 if(a?.type==='bonus_reveal'){revealBonus(user,a);return;}
 if(a?.type==='exit_toggle'){
  if(!state||!['playing','done'].includes(state.status)||!state.players.some(p=>p.uid===user))throw Error('退出予約できません');
@@ -468,28 +531,51 @@ if(a.type==='discard'){if(state.phase!=='discard')throw Error('今は捨てら�
 if(a.type==='draw'){if(state.phase!=='draw')throw Error('先に捨ててください');let c;if(a.source==='face'){c=state.oldFace;if(!c)throw Error('場札を取れません');state.discard=state.discard.filter(x=>!sameCard(x,c));}else if(a.source==='deck'){if(!recycle())throw Error('山札がありません');c=state.deck.pop();}else throw Error('引く場所が不正です');p.hand.push(c);state.lastPickup={uid:user,source:a.source,...(a.source==='face'?{card:c}:{})};state.lastActions=state.lastActions||{};state.lastActions[user]=state.lastPickup;state.oldFace=null;state.phase='discard';state.turn=(i+1)%state.players.length;state.turnsCompleted=(state.turnsCompleted??0)+1;return;}
 throw Error('操作が不正です');}
 async function handleAction(snap){
- if(!host||!state||processing||!hostToken||publicState?.hostToken!==hostToken)return;
+ const code=room,token=hostToken;
+ if(!currentHostSession(code,token)||!state||processing||hostTransition)return;
  processing=true;
  const actionRef=snap.ref,user=snap.ref.parent.key,a=snap.val();
  try{
-  if(!a){return;}
+  if(!a)return;
   if(state.processedActions?.[snap.key]){await remove(actionRef);return;}
   const before=structuredClone(state);
-  try{
-   action(user,a);
-   state.processedActions=state.processedActions||{};
-   state.processedActions[snap.key]=true;
-   // Keep a bounded journal to avoid unbounded Firebase data growth.
-   const keys=Object.keys(state.processedActions);
-   if(keys.length>250)for(const k of keys.slice(0,keys.length-250))delete state.processedActions[k];
-   await publish({user,key:snap.key});
-   if(a.type==='result_ok'&&allPlayersAcknowledged())await startNextRound();
-  }catch(e){if(!roomExpired)state=before;notice('操作を処理できませんでした: '+e.message);if(host&&publicState?.hostToken===hostToken&&!(String(e.message).includes('ホスト権限')))await remove(actionRef).catch(()=>{});}
- }catch(e){notice('同期エラー: '+e.message)}finally{processing=false;}
+  try{action(user,a);}
+  catch(e){
+   // Invalid actions can be discarded. A valid action with an uncertain
+   // network commit must not be deleted or replayed from stale local state.
+   if(currentHostSession(code,token)){state=before;notice('操作を処理できませんでした: '+e.message);await remove(actionRef);}
+   return;
+  }
+  state.processedActions=state.processedActions||{};
+  state.processedActions[snap.key]=true;
+  const keys=Object.keys(state.processedActions);
+  if(keys.length>250)for(const k of keys.slice(0,keys.length-250))delete state.processedActions[k];
+  await publish({user,key:snap.key});
+  if(currentHostSession(code,token)&&a.type==='result_ok'&&allPlayersAcknowledged())await startNextRound();
+ }catch(e){
+  if(currentHostSession(code,token)){
+   // Read committed engine state again before accepting further moves.
+   // Reattaching listeners recovers all still-pending actions from Firebase.
+   stopHosting();hostRetryAt=Date.now()+2000;notice('同期を再試行します: '+e.message);
+  }
+ }finally{processing=false;}
 }
-function watchActions(){// actions/{uid}/{key}: listen to each member queue
-if(actionStops.length)return;actionSeen.clear();state.players.forEach(p=>{actionStops.push(onChildAdded(path('actions/'+p.uid),snap=>{if(!actionSeen.has(snap.key)){actionSeen.add(snap.key);queue.push(snap);drain();}}));});}
-const queue=[];let draining=false;async function drain(){if(draining||startingNext)return;draining=true;try{while(queue.length&&!startingNext){let snap=queue.shift();await handleAction(snap)}}finally{draining=false;}}
+function watchActions(){
+ if(!host||!state)return;
+ const active=new Set(state.players.map(p=>p.uid));
+ for(const [id,stop] of watchedActionUids)if(!active.has(id)){stop();watchedActionUids.delete(id);}
+ for(const id of active)if(!watchedActionUids.has(id)){
+  const stop=onChildAdded(path('actions/'+id),snap=>{if(!actionSeen.has(snap.key)){actionSeen.add(snap.key);queue.push(snap);drain();}});
+  watchedActionUids.set(id,stop);
+ }
+ actionStops=[...watchedActionUids.values()];
+}
+const queue=[];let draining=false;async function drain(){
+ if(draining||startingNext||startingGame||processing||hostTransition||!connectionOnline||!state||!currentHostSession(room,hostToken))return;
+ draining=true;
+ try{while(queue.length&&!startingNext&&!startingGame&&!hostTransition&&connectionOnline&&state&&currentHostSession(room,hostToken)){const snap=queue.shift();await handleAction(snap);}}
+ finally{draining=false;}
+}
 function renderScoreboard(target,board,active){
  target.replaceChildren();const activeIds=new Set((active||[]).map(p=>p.uid));
  const rows=Object.entries(board||{}).map(([id,p])=>({id,...p})).sort((a,b)=>(b.score||0)-(a.score||0));
@@ -518,6 +604,10 @@ function settlementText(s){
   '',...rounds.map(h=>`第${h.round}ゲーム（${h.kind==='reflect'?'ヤニブ返し':h.kind==='tenhou'?'天和':'ヤニブ'} / レート${h.rate}）\n`+
   (h.participants||[]).map(p=>` ${p.name}：${signed(p.delta)}点（累計${signed(p.total)}点）`).join('\n'))].join('\n').replaceAll('\\n','\n');
 }
+function historyWinnerNames(h){
+ const ids=Array.isArray(h.receiverUids)&&h.receiverUids.length?h.receiverUids:[h.winnerUid];
+ return ids.map(id=>(h.participants||[]).find(p=>p.uid===id)?.name||'不明').join('・');
+}
 function renderLedger(s){
  const root=$('ledgerPanel');show('ledgerPanel',Boolean(s&&s.status!=='lobby'));
  if(!s||s.status==='lobby')return;
@@ -536,9 +626,9 @@ function renderLedger(s){
  if(history.length===0){const p=document.createElement('p');p.className='history-empty';p.textContent='まだ終了したゲームはありません。';list.append(p);return;}
  for(const h of [...history].reverse()){
   const card=document.createElement('details');card.className='history-entry';
-  const summary=document.createElement('summary');const winner=(h.participants||[]).find(p=>p.uid===h.winnerUid);
+  const summary=document.createElement('summary');const winnerNames=historyWinnerNames(h);
   const kind=h.kind==='reflect'?'ヤニブ返し':h.kind==='tenhou'?'天和':'ヤニブ';
-  summary.textContent=`第${h.round}ゲーム｜${kind}｜${winner?.name||'不明'} ${signed(h.amount)}点`;
+  summary.textContent=`第${h.round}ゲーム｜${kind}｜${winnerNames} ${signed(h.amount)}点（合計）`;
   const detail=document.createElement('div');detail.className='history-detail';
   const stamp=document.createElement('div');stamp.className='ledger-meta';stamp.textContent=`${new Date(h.playedAt||0).toLocaleString('ja-JP')}｜適用レート ${h.rate}｜宣言者：${(h.participants||[]).find(p=>p.uid===h.declarerUid)?.name||'不明'}`;detail.append(stamp);
   if(h.bonus){const extra=document.createElement('div');extra.className='ledger-meta';const b=h.bonus;extra.textContent='追加精算（'+bonusModeName(b.mode||'hard')+'）：'+Object.values(b.reveals||{}).filter(Boolean).sort((a,b)=>(a.calculationOrder??a.order)-(b.calculationOrder??b.order)).map(x=>label(x.card)+' ('+signed(x.adjustmentAmount??bonusCardAmount(x.points||0,b))+'点)').join(' / ')+'｜基本 '+b.baseAmount+'点、調整 '+signed(bonusAdjustmentAmount(b))+'点、確定 '+h.amount+'点';detail.append(extra);}
@@ -557,7 +647,7 @@ $('copySettlement').onclick=async()=>{
 $('downloadHistory').onclick=()=>{
  const s=publicState;if(!s)return;
  const lines=[['ルーム','ゲーム','日時','役','基本レート','適用レート','宣言者','勝者','名前','手札合計','増減点','累積点','支払者','追加精算前','追加精算素点','追加精算レート','追加精算札','追加精算モード','追加精算調整額']];
- for(const h of s.history||[]){const pp=h.participants||[];for(const p of pp){lines.push([room,h.round,new Date(h.playedAt).toLocaleString('ja-JP'),h.kind,s.baseRate,h.rate,pp.find(q=>q.uid===h.declarerUid)?.name||'',pp.find(q=>q.uid===h.winnerUid)?.name||'',p.name,p.handTotal,p.delta,p.total,p.paid?'はい':'',h.bonus?.baseAmount??'',h.bonus?.adjustment??'',h.bonus?.multiplier??'',h.bonus?Object.values(h.bonus.reveals||{}).filter(Boolean).sort((a,b)=>(a.calculationOrder??a.order)-(b.calculationOrder??b.order)).map(x=>label(x.card)+' ('+signed(x.adjustmentAmount??bonusCardAmount(x.points||0,h.bonus))+'点)').join(' / '):'',h.bonus?bonusModeName(h.bonus.mode||'hard'):'',h.bonus?bonusAdjustmentAmount(h.bonus):'']);}}
+ for(const h of s.history||[]){const pp=h.participants||[];for(const p of pp){lines.push([room,h.round,new Date(h.playedAt).toLocaleString('ja-JP'),h.kind,s.baseRate,h.rate,pp.find(q=>q.uid===h.declarerUid)?.name||'',historyWinnerNames(h),p.name,p.handTotal,p.delta,p.total,p.paid?'はい':'',h.bonus?.baseAmount??'',h.bonus?.adjustment??'',h.bonus?.multiplier??'',h.bonus?Object.values(h.bonus.reveals||{}).filter(Boolean).sort((a,b)=>(a.calculationOrder??a.order)-(b.calculationOrder??b.order)).map(x=>label(x.card)+' ('+signed(x.adjustmentAmount??bonusCardAmount(x.points||0,h.bonus))+'点)').join(' / '):'',h.bonus?bonusModeName(h.bonus.mode||'hard'):'',h.bonus?bonusAdjustmentAmount(h.bonus):'']);}}
  // Spreadsheet-safe CSV: neutralize leading formula characters in user-supplied names.
  const escapeCsv=x=>{let v=String(x??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"';};
  const csv='\uFEFF'+lines.map(row=>row.map(escapeCsv).join(',')).join('\r\n');
@@ -598,7 +688,7 @@ function bonusResultMarkup(s,r){
  const adjustmentAmount=bonusAdjustmentAmount(b),total=Math.max(0,b.baseAmount+adjustmentAmount);
  return `<section class="bonus-result"><h3>2人追加精算：${bonusModeName(b.mode||'hard')}</h3><div>${b.pending?(canReveal?'あなたが裏向きの2枚を公開してください':esc(s.players[b.loser]?.name||'敗者')+' の公開を待っています'):'追加精算確定'}</div><div class="bonus-slots">${slots}</div><div>基本 ${b.baseAmount}点 ／ 追加精算レート ${b.multiplier} ／ 調整 ${signed(adjustmentAmount)}点${b.mode==='soft'?'（各札50点単位）':''}</div><strong>${b.pending?'暫定':'確定'}の支払点：${total}点</strong></section>`;
 }
-function render(){const s=publicState;document.body.classList.toggle('result-mode',Boolean(s?.status==='done'&&!leftRoomView));renderRateAnnouncement(s);document.body.classList.toggle("compact-playing",Boolean(s?.status==='playing'&&!leftRoomView));updateTurnNotification(s);if(!s)return;host=!spectating&&!roomExpired&&s.hostUid===uid;document.body.classList.toggle('spectator-mode',spectating);show('spectatorBar',spectating&&!leftRoomView&&s.status!=='closed');show('spectatorResultExit',spectating);$('spectatorRoom').textContent=room;show('waiting',s.status==='lobby');show('game',!leftRoomView&&(s.status==='playing'||s.status==='done'));show('roomFinished',leftRoomView||s.status==='closed');$('roomLabel').textContent=room;$('inviteCode').textContent=room;$('memberList').textContent=Object.values(members).map(m=>m.name).join(' / ');$('startGame').disabled=!host||!connectionOnline||Object.keys(members).length<2;$('lobbyRate').textContent=`基本レート：${s.baseRate||50}｜${rateDescription(s)}`;if(s.status==='closed'||leftRoomView){$('finishedTitle').textContent=s.status==='closed'?'部屋の対戦が終了しました':'退出しました';$('finishedMessage').textContent=roomExpired?'長時間放置された部屋を終了しました。未決着のゲームは無効です。確定済みの得点・履歴は残っています。':s.status==='closed'?'累積得点はこの部屋の記録として残っています。':'あなたの得点は部屋の記録に残っています。';$('finishedScore').replaceChildren();renderScoreboard($('finishedScore'),s.scoreBoard,s.players);renderLedger(s);return;}
+function render(){const s=publicState;document.body.classList.toggle('result-mode',Boolean(s?.status==='done'&&!leftRoomView));renderRateAnnouncement(s);document.body.classList.toggle("compact-playing",Boolean(s?.status==='playing'&&!leftRoomView));updateTurnNotification(s);if(!s)return;host=!spectating&&!roomExpired&&s.hostUid===uid;document.body.classList.toggle('spectator-mode',spectating);show('spectatorBar',spectating&&!leftRoomView&&s.status!=='closed');show('spectatorResultExit',spectating);show('spectatorResultJoin',spectating&&s.status==='done');updateJoinReservationUI();$('spectatorRoom').textContent=room;show('waiting',s.status==='lobby');show('game',!leftRoomView&&(s.status==='playing'||s.status==='done'));show('roomFinished',leftRoomView||s.status==='closed');$('roomLabel').textContent=room;$('inviteCode').textContent=room;$('memberList').textContent='参加 '+Object.keys(members).length+'/'+MAX_PLAYERS+'人：'+Object.values(members).map(m=>m.name).join(' / ');$('startGame').disabled=!host||!connectionOnline||Object.keys(members).length<2||Object.keys(members).length>MAX_PLAYERS;$('lobbyRate').textContent=`基本レート：${s.baseRate||50}｜${rateDescription(s)}`;if(s.status==='closed'||leftRoomView){$('finishedTitle').textContent=s.status==='closed'?'部屋の対戦が終了しました':'退出しました';$('finishedMessage').textContent=roomExpired?'長時間放置された部屋を終了しました。未決着のゲームは無効です。確定済みの得点・履歴は残っています。':s.status==='closed'?'累積得点はこの部屋の記録として残っています。':'あなたの得点は部屋の記録に残っています。';$('finishedScore').replaceChildren();renderScoreboard($('finishedScore'),s.scoreBoard,s.players);renderLedger(s);return;}
 renderLedger(s);if(s.status==='lobby')return;if(!spectating&&s.status==='playing'&&!s.players.some(p=>p.uid===uid)){leftRoomView=true;render();return;}
 if(s.status==='done'&&s.result){const effectKey=`${s.round}-${s.result.reflected?'reflect':s.result.tenhou?'tenhou':'normal'}`;if(shownResultEffectKey!==effectKey){shownResultEffectKey=effectKey;showYanivCutin(Boolean(s.result.reflected),Boolean(s.result.tenhou));}}else if(s.status==='playing'){shownResultEffectKey='';}$('roundText').innerHTML=`第${s.round}ゲーム｜<span class="rate-live${s.rate>(s.baseRate||50)?' raised':''}">レート ${s.rate}${s.rate>(s.baseRate||50)?' ↑ ＋'+(s.rate-(s.baseRate||50)):''}</span>｜先手：${esc(s.players.find(p=>p.uid===s.starterUid)?.name||'?')}${s.status==='playing'&&(s.turnsCompleted??0)<s.players.length?'｜天和対象':''}`;$('deckCount').textContent=s.deckCount+'枚';const face=$('faceCards');face.replaceChildren();const pi=playerIndex(),mineTurn=!spectating&&pi===s.turn,isDiscard=mineTurn&&s.phase==='discard'&&s.status==='playing',isDraw=mineTurn&&s.phase==='draw'&&s.status==='playing';
 renderPickupChoices(s,face,isDiscard,isDraw);show('bonusTable',s.status==='playing'&&s.bonusCount===2);$('bonusTableTitle').textContent='追加精算札・'+bonusModeName(bonusMode(s));
@@ -611,10 +701,12 @@ $('sortHand').textContent=`数字の大きい順に並べる：${sortDescending?
 $('status').textContent=s.status==='done'?'このゲームは終了しました':mineTurn?(isDraw?'あなたの番：1枚取ってください':'あなたの番：捨てるか、ヤニブを宣言してください'):`${s.players[s.turn]?.name}のターン`;
 $('discard').disabled=!isDiscard||selected.size===0;$('yaniv').disabled=!isDiscard||ownHand.length===0||sum(ownHand)>5;$('drawDeck').disabled=!isDraw;$('drawFace').disabled=!isDraw||!s.oldFace;$('drawFace').textContent=s.oldFace?'元の場札 '+label(s.oldFace)+' を取る':'元の場札を取る';show('result',s.status==='done');
 if(s.status==='done'&&s.result){const r=s.result;if(resultRound!==s.round){resultRound=s.round;}
-let html=`<div class="result-title">${r.reflected?'ヤニブ返し！':r.tenhou?'天和成立！':'ヤニブ成立！'}</div><p class="result-summary">勝者：${esc(s.players[r.winner]?.name||'?')}｜レート ${s.rate}｜次の先手：勝者</p><div class="result-players" style="--n:${s.players.length}">`;
-s.players.forEach((p,i)=>{const diff=r.deltas?.[i]??((i===r.winner?r.amount:0)-(i===r.payer?r.amount:0));const win=i===r.winner,loss=(r.payers||[]).includes(i)||diff<0;const cards=r.hands?.[i];html+=`<div class="result-person ${win?'win':loss?'loss':''}"><div class="result-person-top"><span class="result-role">${win?'勝者':loss?'支払':'増減なし'}</span><span class="result-person-name">${esc(p.name)}${p.uid===uid?'（自分）':''}${p.uid===r.declarerUid?'・宣言':''}</span><span class="result-delta">${r.bonus?.pending?'未確定':signed(diff)+'点'}</span></div><div class="result-person-bottom"><div class="result-hand">${Array.isArray(cards)?cards.map((c,j)=>`<span class="result-card suit-${suit(c).name}${i===r.bonus?.loser&&r.bonus.removed?.[j]?' cancelled':''}">${cardMarkup(c)}</span>`).join(''):'<small>手札記録なし</small>'}</div><div class="result-total">合計 <strong>${r.scores[i]}</strong><br>累計 ${signed(p.score)}</div></div></div>`;});$('resultText').innerHTML=html+'</div>'+bonusResultMarkup(s,r);const ack=Boolean(r.acks?.[uid]),pending=Boolean(r.bonus?.pending);$('resultOk').disabled=spectating||ack||pending;$('resultOk').textContent=pending?'追加札の公開待ち':ack?'確認済み ✓（他の人を待機中）':'次のゲームへ';$('resultFooterHint').textContent=spectating?'観戦中：プレイヤーの確認後に次のゲームへ':pending?'2枚の公開後に得点確定・次のゲームへ':'全員確認で即開始／未確認でも10秒後に開始';updateCountdown();}
+const receivers=Array.isArray(r.receivers)&&r.receivers.length?r.receivers:[r.winner];
+const winnerText=receivers.length>1?`返し成立：${receivers.length}人｜合計 ${r.amount}点を分配`:`勝者：${esc(s.players[r.winner]?.name||'?')}`;
+let html=`<div class="result-title">${r.reflected?'ヤニブ返し！':r.tenhou?'天和成立！':'ヤニブ成立！'}</div><p class="result-summary">${winnerText}｜レート ${s.rate}｜次の先手：${esc(s.players[r.winner]?.name||'?')}</p><div class="result-players${s.players.length===MAX_PLAYERS?' six-players':''}" style="--n:${s.players.length}">`;
+s.players.forEach((p,i)=>{const diff=r.deltas?.[i]??((i===r.winner?r.amount:0)-(i===r.payer?r.amount:0));const win=receivers.includes(i),loss=(r.payers||[]).includes(i)||diff<0;const cards=r.hands?.[i];html+=`<div class="result-person ${win?'win':loss?'loss':''}"><div class="result-person-top"><span class="result-role">${win?(r.reflected?'返し成功':'勝者'):loss?'支払':'増減なし'}</span><span class="result-person-name">${esc(p.name)}${p.uid===uid?'（自分）':''}${p.uid===r.declarerUid?'・宣言':''}</span><span class="result-delta">${r.bonus?.pending?'未確定':signed(diff)+'点'}</span></div><div class="result-person-bottom"><div class="result-hand">${Array.isArray(cards)?cards.map((c,j)=>`<span class="result-card suit-${suit(c).name}${i===r.bonus?.loser&&r.bonus.removed?.[j]?' cancelled':''}">${cardMarkup(c)}</span>`).join(''):'<small>手札記録なし</small>'}</div><div class="result-total">合計 <strong>${r.scores[i]}</strong><br>累計 ${signed(p.score)}</div></div></div>`;});$('resultText').innerHTML=html+'</div>'+bonusResultMarkup(s,r);const ack=Boolean(r.acks?.[uid]),pending=Boolean(r.bonus?.pending);$('resultOk').disabled=spectating||ack||pending;$('resultOk').textContent=pending?'追加札の公開待ち':ack?'確認済み ✓（他の人を待機中）':'次のゲームへ';$('resultFooterHint').textContent=spectating?(joinReserved?'参加予約中：空き次第次のゲームから参加します':'観戦中：プレイヤーの確認後に次のゲームへ'):pending?'2枚の公開後に得点確定・次のゲームへ':'全員確認で即開始／未確認でも10秒後に開始';updateCountdown();}
 }
-async function joinRoom(code,create=false,resume=false){if(spectatorJoining||spectating||playerJoining)return;playerJoining=true;try{roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;room=String(code).trim();if(!/^[0-9]{6}$/.test(room)){notice('ルーム番号は数字6桁で入力してください');return;}const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';try{if(create){const baseRate=Number($('baseRate').value);if(![50,100,150,200,250,300].includes(baseRate))throw Error('レートが不正です');const existed=await get(path('public'));if(existed.exists())throw Error('このルームコードは使用済みです');await set(path('public'),{hostUid:uid,hostToken:instanceToken(),leaseUntil:serverNow()+LEASE_MS,status:'lobby',baseRate,rateHigh:$('rateHigh').checked,rateJoker:$('rateJoker').checked,rateIncludeTen:true,bonusTwo:$('bonusMode').value!=='off',bonusMode:$('bonusMode').value,scoreBoard:{},exitPending:{},players:[],handCounts:[],updatedAt:serverTimestamp()});}
+async function joinRoom(code,create=false,resume=false){if(!uid||!auth.currentUser){notice("ログインまたはゲスト接続してください");return;}if(spectatorJoining||spectating||playerJoining)return;playerJoining=true;try{roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;room=String(code).trim();if(!/^[0-9]{6}$/.test(room)){notice('ルーム番号は数字6桁で入力してください');return;}const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';if(auth.currentUser.isAnonymous)localStorage.setItem('yanibu-guest-name',name);try{if(create){const baseRate=Number($('baseRate').value);if(![50,100,150,200,250,300].includes(baseRate))throw Error('レートが不正です');const existed=await get(path('public'));if(existed.exists())throw Error('このルームコードは使用済みです');await set(path('public'),{hostUid:uid,hostToken:instanceToken(),leaseUntil:serverNow()+LEASE_MS,status:'lobby',baseRate,rateHigh:$('rateHigh').checked,rateJoker:$('rateJoker').checked,rateIncludeTen:true,bonusTwo:$('bonusMode').value!=='off',bonusMode:$('bonusMode').value,scoreBoard:{},exitPending:{},players:[],handCounts:[],updatedAt:serverTimestamp()});}
 const roomSnap=await get(path('public'));if(!roomSnap.exists()){if(resume){resetRoomUI('前回の部屋は存在しません。');return;}throw Error('ルームが存在しません');}
 const p=roomSnap.val();const expired=await get(path('expiration'));
 if(expired.exists()||p.status==='closed'||expiryReason(p)){
@@ -622,20 +714,20 @@ if(expired.exists()||p.status==='closed'||expiryReason(p)){
  if(resume){showExpired(p);}else{resetRoomUI('この部屋は終了しています。新しい部屋を作成してください。');}return;
 }
 if(resume&&p.status!=='lobby'&&!p.players?.some(x=>x.uid===uid)){resetRoomUI('前回の部屋からは退出済みです。');return;}
-if(roomSnap.val().status!=='lobby'&&!resume)throw Error('対戦開始後の新規参加はできません');if(resume&&!((await get(path('members/'+uid))).exists()))throw Error('以前の参加記録が見つかりません');if(!create&&!resume){const rate=Number(roomSnap.val().baseRate||50);if((rate!==50||p.bonusTwo===true)&&!confirm(`${rate!==50?'注意：この部屋は標準レート50ではなく【'+rate+'】です。':'基本レート：50'}\n\nルーム設定：${rateDescription(p)}\nこの設定で参加しますか？`)){notice('参加をキャンセルしました');room=null;return;}}const ms=await get(path('members'));if(!ms.hasChild(uid)&&ms.size>=5)throw Error('ルームは5人までです');if(!resume)await set(path('members/'+uid),{name,joinedAt:Date.now()});host=roomSnap.val().hostUid===uid;hostToken=host?roomSnap.val().hostToken||null:null;leftRoomView=false;localStorage.setItem(ROOM_KEY,room);await startRoomConnection();show('lobby',false);show('waiting',true);notice('接続しました。ルームコードを共有してください。');listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];actionSeen.clear();state=null;publishedSnapshot=null;hostStarting=false;processing=false;handInitialized=false;handFingerprint='';ownHand=[];
+if(roomSnap.val().status!=='lobby'&&!resume)throw Error('対戦開始後の新規参加はできません');if(resume&&!((await get(path('members/'+uid))).exists()))throw Error('以前の参加記録が見つかりません');if(!create&&!resume){const rate=Number(roomSnap.val().baseRate||50);if((rate!==50||p.bonusTwo===true)&&!confirm(`${rate!==50?'注意：この部屋は標準レート50ではなく【'+rate+'】です。':'基本レート：50'}\n\nルーム設定：${rateDescription(p)}\nこの設定で参加しますか？`)){notice('参加をキャンセルしました');room=null;return;}}const ms=await get(path('members'));if(!ms.hasChild(uid)&&ms.size>=MAX_PLAYERS)throw Error('ルームは'+MAX_PLAYERS+'人までです');if(!resume)await set(path('members/'+uid),{name,joinedAt:Date.now()});host=roomSnap.val().hostUid===uid;hostToken=host?roomSnap.val().hostToken||null:null;leftRoomView=false;localStorage.setItem(ROOM_KEY,room);await startRoomConnection();show('lobby',false);show('waiting',true);notice('接続しました。ルームコードを共有してください。');listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];watchedActionUids.clear();actionSeen.clear();state=null;publishedSnapshot=null;hostStarting=false;hostRetryAt=0;lastHostCheck=0;lastLeaseRenew=0;processing=false;handInitialized=false;handFingerprint='';ownHand=[];
 listenerStops.push(onValue(path('public'),snap=>{
  const prev=publicState;if(roomExpired)return;publicState=snap.val();if(!publicState){resetRoomUI('部屋が終了しました');return;}if(expiryReason(publicState)){checkExpiry();return;}
  const newHost=publicState?.hostUid===uid&&Boolean(publicState?.hostToken);
- if(hostToken&&publicState?.hostToken!==hostToken){hostToken=null;host=false;stopHosting();}
+ if(hostToken&&publicState?.hostToken!==hostToken){hostToken=null;host=false;stopHosting();hostRetryAt=0;lastLeaseRenew=0;}
  host=newHost;
- if(newHost){hostToken=publicState.hostToken;if(!state&&!hostStarting)beginHosting();}
+ if(newHost){if(hostToken!==publicState.hostToken){hostRetryAt=0;lastLeaseRenew=0;}hostToken=publicState.hostToken;if(!state&&!hostStarting)beginHosting();}
  if(prev?.round!==publicState?.round||prev?.phase!==publicState?.phase)selected.clear();
  if(publicState?.status==='playing'&&prev?.status==='done'&&!publicState.players.some(p=>p.uid===uid))leftRoomView=true;
  // Heartbeats change only leaseUntil; retain the latest expiry information
  // without repeatedly rebuilding the game table and history.
  const leaseOnly=prev&&sameData({...prev,leaseUntil:0},{...publicState,leaseUntil:0});
  if(!leaseOnly)render();updateRecoveryStatus();
- }));listenerStops.push(onValue(path('expiration'),snap=>{if(snap.exists()&&publicState&&!roomExpired)showExpired(publicState);}));listenerStops.push(onValue(path('members'),snap=>{members=snap.val()||{};render()}));listenerStops.push(onValue(path('presence'),snap=>{presenceOnline=Object.fromEntries(Object.entries(snap.val()||{}).filter(([id,p])=>p?.online).map(([id])=>[id,true]));presenceReady=true;updateEscape();}));listenerStops.push(onValue(path('private/'+uid+'/hand'),snap=>{
+ }));listenerStops.push(onValue(path('expiration'),snap=>{if(snap.exists()&&publicState&&!roomExpired)showExpired(publicState);}));listenerStops.push(onValue(path('members'),snap=>{members=snap.val()||{};render()}));listenerStops.push(onValue(path('presence'),snap=>{presenceOnline=Object.fromEntries(Object.entries(snap.val()||{}).filter(([id,p])=>p?.online).map(([id])=>[id,true]));presenceReady=true;updateEscape();updateRecoveryStatus();if(publicState&&!roomExpired)render();}));listenerStops.push(onValue(path('private/'+uid+'/hand'),snap=>{
  const nextHand=Array.isArray(snap.val())?snap.val():[];
  const previousHand=ownHand;
  const fingerprint=nextHand.map(c=>c.id).join('|');
@@ -663,7 +755,8 @@ async function joinSpectator(codeValue){
  const code=String(codeValue||'').trim();
  if(!/^[0-9]{6}$/.test(code)){notice('ルーム番号は数字6桁で入力してください');return;}
  if(!uid){notice('接続が完了するまでお待ちください');return;}
- if(spectating)resetRoomUI('観戦を再接続しています');
+ if(spectating&&room===code){if(joinRequestBusy)return;await startRoomConnection();notice('観戦の接続を確認しています。');return;}
+ if(spectating){await leaveSpectator(false);if(spectating||room)return;}
  spectatorJoining=true;
  for(const id of ['create','join','spectate'])$(id).disabled=true;
  try{
@@ -671,14 +764,18 @@ async function joinSpectator(codeValue){
   if(!pSnap.exists())throw Error('ルームが存在しません');
   const p=pSnap.val();
   if(eSnap.exists()||p.status==='closed'||expiryReason(p))throw Error('この部屋は終了しています');
-  if(p.players?.some(x=>x.uid===uid)||(p.status==='lobby'&&mSnap.hasChild(uid)))throw Error('すでに参加者です。参加または再接続を選んでください');
+  if(p.players?.some(x=>x.uid===uid)||(p.status==='lobby'&&mSnap.hasChild(uid))){
+   // This device may have been admitted just before a reload or reconnect.
+   spectatorJoining=false;await joinRoom(code,false,true);return;
+  }
   room=code;spectating=true;roomExpired=false;leftRoomView=false;host=false;hostToken=null;stopHosting();ownHand=[];selected.clear();handInitialized=false;handFingerprint='';members=mSnap.val()||{};presenceReady=false;presenceOnline={};
-  publicState=p;
+  publicState=p;joinReserved=false;joinRequestSeen=false;
   show('lobby',false);render();updateRecoveryStatus();
   // The public listener contains only public game info, and never engine/private.
   listenerStops.push(onValue(ref(db,'rooms/'+code+'/public'),snap=>{
    if(!spectating||room!==code||roomExpired)return;
    const prev=publicState;publicState=snap.val();
+   if(publicState?.players?.some(p=>p.uid===uid)){if(!spectatorJoining)activateAdmittedPlayer();return;}
    if(!publicState){resetRoomUI('部屋が終了しました');return;}
    if(expiryReason(publicState)){checkExpiry();return;}
    if(!prev||!sameData({...prev,leaseUntil:0},{...publicState,leaseUntil:0}))render();
@@ -686,57 +783,195 @@ async function joinSpectator(codeValue){
   },e=>notice('観戦の同期に失敗: '+e.message)));
   listenerStops.push(onValue(ref(db,'rooms/'+code+'/members'),snap=>{if(spectating&&room===code){members=snap.val()||{};if(publicState?.status==='lobby')render();}}));
   listenerStops.push(onValue(ref(db,'rooms/'+code+'/expiration'),snap=>{if(spectating&&room===code&&snap.exists()&&!roomExpired)showExpired(publicState);}));
+  listenerStops.push(onValue(ref(db,'rooms/'+code+'/joinRequests/'+uid),snap=>{
+   if(!spectating||room!==code||roomExpired)return;
+   joinReserved=snap.exists();if(joinReserved){joinRequestSeen=true;localStorage.setItem(ROOM_KEY,code);}
+   updateJoinReservationUI();
+  },()=>{/* Older database rules do not support reservations yet. */}));
   await startRoomConnection();
-  notice('観戦を開始しました。対戦には参加せず、いつでも観戦終了できます。');
+  notice('観戦を開始しました。「次のゲームから参加」で参加予約できます。');
  }catch(e){if(spectating)resetRoomUI('観戦できません: '+e.message);else notice('観戦できません: '+e.message);}
- finally{spectatorJoining=false;for(const id of ['create','join','spectate'])$(id).disabled=false;}
+ finally{spectatorJoining=false;for(const id of ['create','join','spectate'])$(id).disabled=false;if(spectating&&publicState?.players?.some(p=>p.uid===uid))activateAdmittedPlayer();}
+}
+function updateJoinReservationUI(){
+ const s=publicState;
+ const lobby=s?.status==='lobby';
+ const seats=lobby?Object.keys(members).length:(s?.players?.length||0);
+ const exits=lobby?0:(s?.players||[]).filter(p=>s.exitPending?.[p.uid]).length;
+ const label=joinReserved?'参加予約を取り消す':lobby?'この部屋に参加':'次のゲームから参加';
+ for(const id of ['spectatorJoin','spectatorResultJoin']){const b=$(id);b.textContent=label;b.disabled=joinRequestBusy||admittingPlayer||!connectionOnline||(lobby&&seats>=MAX_PLAYERS)||!s||s.status==='closed';}
+ for(const id of ['spectatorExit','spectatorResultExit'])$(id).disabled=joinRequestBusy||admittingPlayer;
+ $('spectatorJoinHint').textContent=joinReserved?(seats-exits>=MAX_PLAYERS?'予約中：空き枠ができるまで待機':'予約中：次のゲームから参加予定'):lobby?(seats>=MAX_PLAYERS?'現在'+MAX_PLAYERS+'人で満員です':'開始前なので今すぐ参加できます'):(seats-exits>=MAX_PLAYERS?'満員でも予約できます。空き枠を待ちます':'次のゲームから参加できます');
+ if(spectating&&s?.status==='done')$('resultFooterHint').textContent=joinReserved?'参加予約中：空き次第次のゲームから参加します':'観戦中：プレイヤーの確認後に次のゲームへ';
+}
+async function activateAdmittedPlayer(){
+ if(admittingPlayer||!spectating||spectatorJoining||!room||!publicState?.players?.some(p=>p.uid===uid))return;
+ admittingPlayer=true;
+ const code=room;
+ localStorage.setItem(ROOM_KEY,code);
+ // Host has already atomically registered this member and dealt the hand.
+ // Don't delete the request or remove presence during the switch.
+ listenerStops.forEach(f=>f());listenerStops=[];
+ if(presenceStop){presenceStop();presenceStop=null;}
+ spectating=false;joinReserved=false;joinRequestSeen=false;joinRequestBusy=false;
+ document.body.classList.remove('spectator-mode');
+ show('spectatorBar',false);show('spectatorResultExit',false);show('spectatorResultJoin',false);
+ try{
+  await joinRoom(code,false,true);
+  if(room===code&&!spectating){notice('次のゲームから参加しました。');}
+  else{resetRoomUI('参加が確定しました。再接続ボタンから復帰してください。');localStorage.setItem(ROOM_KEY,code);}
+ }finally{admittingPlayer=false;}
+}
+async function toggleJoinReservation(){
+ if(!spectating||!room||roomExpired||!connectionOnline||joinRequestBusy||admittingPlayer)return;
+ const code=room,s=publicState;
+ if(s?.status==='lobby'){
+  if(Object.keys(members).length>=MAX_PLAYERS){notice('現在'+MAX_PLAYERS+'人で満員です');return;}
+  resetRoomUI('参加手続きへ移動します');await joinRoom(code,false,false);return;
+ }
+ if(!['playing','done'].includes(s?.status))return;
+ const requestRef=ref(db,'rooms/'+code+'/joinRequests/'+uid);
+ joinRequestBusy=true;updateJoinReservationUI();
+ try{
+  if(joinReserved){
+   await remove(requestRef);await onDisconnect(requestRef).cancel();
+   if(!spectating||room!==code)return;
+   joinReserved=false;
+   const latest=await get(ref(db,'rooms/'+code+'/public'));
+   if(!spectating||room!==code)return;
+   if(latest.val()?.players?.some(p=>p.uid===uid)){publicState=latest.val();await activateAdmittedPlayer();return;}
+   if(localStorage.getItem(ROOM_KEY)===code)localStorage.removeItem(ROOM_KEY);
+   notice('参加予約を取り消しました。観戦を続けられます。');
+  }else{
+   const rate=Number(s.baseRate||50);
+   if((rate!==50||bonusMode(s)!=='off')&&!confirm(`基本レート：${rate}点
+${rateDescription(s)}
+次のゲームから参加を予約しますか？`))return;
+   const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';if(auth.currentUser?.isAnonymous)localStorage.setItem('yanibu-guest-name',name);
+   await onDisconnect(requestRef).remove();
+   await set(requestRef,{name,requestedAt:serverTimestamp()});
+   if(!spectating||room!==code)return;
+   joinRequestSeen=true;joinReserved=true;localStorage.setItem(ROOM_KEY,code);
+   notice('参加予約を受け付けました。空きがあれば次のゲームから自動参加します。');
+  }
+ }catch(e){if(spectating&&room===code)notice('参加予約を処理できません：'+e.message+'（最新版のFirebaseルールを確認してください）');}
+ finally{joinRequestBusy=false;updateJoinReservationUI();}
+}
+async function leaveSpectator(showMessage=true){
+ if(!spectating||admittingPlayer||joinRequestBusy)return;
+ if(roomExpired||publicState?.status==='closed'){if(localStorage.getItem(ROOM_KEY)===room)localStorage.removeItem(ROOM_KEY);resetRoomUI('観戦を終了しました');return;}
+ const code=room;
+ joinRequestBusy=true;updateJoinReservationUI();
+ try{
+  if(joinReserved||joinRequestSeen){
+   const requestRef=ref(db,'rooms/'+code+'/joinRequests/'+uid);
+   if(connectionOnline){
+    await remove(requestRef);await onDisconnect(requestRef).cancel();
+    if(!spectating||room!==code)return;
+    const latest=await get(ref(db,'rooms/'+code+'/public'));
+    if(!spectating||room!==code)return;
+    if(latest.val()?.players?.some(p=>p.uid===uid)){publicState=latest.val();await activateAdmittedPlayer();return;}
+    if(localStorage.getItem(ROOM_KEY)===code)localStorage.removeItem(ROOM_KEY);
+   }
+   // Offline: onDisconnect removes pending reservations. Retain recovery key
+   // in case the server already admitted the user before the disconnect.
+  }
+  resetRoomUI(showMessage?'観戦を終了しました':'観戦を再接続しています');
+ }catch(e){notice('観戦を終了できません：'+e.message+'。通信を確認して再試行してください。');}
+ finally{joinRequestBusy=false;updateJoinReservationUI();}
 }
 $('spectate').onclick=()=>joinSpectator($('roomCode').value);
-$('spectatorExit').onclick=$('spectatorResultExit').onclick=()=>{if(spectating)resetRoomUI('観戦を終了しました');};
+$('spectatorJoin').onclick=$('spectatorResultJoin').onclick=toggleJoinReservation;
+$('spectatorExit').onclick=$('spectatorResultExit').onclick=()=>leaveSpectator();
 function code(){const n=new Uint32Array(1);crypto.getRandomValues(n);return String(n[0]%1000000).padStart(6,'0')}
 $('create').onclick=()=>joinRoom(code(),true);$('join').onclick=()=>joinRoom($('roomCode').value,false);
-$('startGame').onclick=async()=>{if(startingGame||publicState?.status!=='lobby')return;startingGame=true;try{if(roomExpired||expiryReason(publicState))throw Error('この部屋は終了しています');if(!host)throw Error('ホストだけが開始できます');const players=Object.entries(members).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>5)throw Error('2〜5人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}const firstStarterUid=players[Math.floor(Math.random()*players.length)].uid;state=initialGame(players,1,null,firstStarterUid,Number(publicState?.baseRate||50),null,rateOptions(publicState));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}finally{startingGame=false;}};
-async function sendAction(a){if(spectating||roomExpired||expiryReason(publicState)||!room||!publicState)return;try{await push(path('actions/'+uid),a);}catch(e){notice('操作送信に失敗: '+e.message)}}
+$('startGame').onclick=async()=>{if(startingGame||publicState?.status!=='lobby')return;startingGame=true;try{if(roomExpired||expiryReason(publicState))throw Error('この部屋は終了しています');if(!host)throw Error('ホストだけが開始できます');const players=Object.entries(members).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>MAX_PLAYERS)throw Error('2〜6人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}const firstStarterUid=players[Math.floor(Math.random()*players.length)].uid;state=initialGame(players,1,null,firstStarterUid,Number(publicState?.baseRate||50),null,rateOptions(publicState));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}finally{startingGame=false;drain();}};
+async function sendAction(a){if(spectating||roomExpired||expiryReason(publicState)||!room||!publicState)return;try{await push(path('actions/'+uid),{...a,round:a.round??publicState.round});}catch(e){notice('操作送信に失敗: '+e.message)}}
 $('discard').onclick=()=>{const indices=[...selected];const cards=indices.map(i=>ownHand[i]);if(!valid(cards)){notice('捨てる組み合わせが不正です');return}sendAction({type:'discard',indices});selected.clear()};$('drawDeck').onclick=()=>sendAction({type:'draw',source:'deck'});$('drawFace').onclick=()=>sendAction({type:'draw',source:'face'});$('yaniv').onclick=()=>sendAction({type:'yaniv'});
 function allPlayersAcknowledged(){return Boolean(state?.status==='done'&&state.result&&!state.result.bonus?.pending&&state.players.length>=2&&state.players.every(p=>state.result.acks?.[p.uid]===true));}
+function selectAdmissions(previous,exiting,requests,board){
+ const survivors=previous.filter(p=>!exiting[p.uid]);
+ const existing=new Set(previous.map(p=>p.uid));
+ const candidates=Object.entries(requests||{}).filter(([id,r])=>!existing.has(id)&&r&&typeof r.name==='string'&&r.name.length>0&&r.name.length<=18&&Number.isFinite(r.requestedAt))
+ .sort(([a,x],[b,y])=>x.requestedAt-y.requestedAt||a.localeCompare(b));
+ const admissions=candidates.slice(0,Math.max(0,MAX_PLAYERS-survivors.length)).map(([id,r])=>({uid:id,name:r.name,requestedAt:r.requestedAt,score:Number(board?.[id]?.score)||0}));
+ return {survivors,admissions};
+}
 async function startNextRound(){
- if(roomExpired||expiryReason(publicState)||startingNext||!host||!state||state.status!=='done'||!state.result||state.result.bonus?.pending)return;
+ if(roomExpired||expiryReason(publicState)||startingNext||hostTransition||!host||!state||state.status!=='done'||!state.result||state.result.bonus?.pending||Date.now()<lastRoundRetry||!connectionOnline)return;
  startingNext=true;
+ const original=structuredClone(state),code=room,token=hostToken;
+ let committed=false;
  try{
-  const previous=state.players;
-  const nextStarterUid=state.result.winnerUid||previous[state.result.winner]?.uid;
-  const exiting=state.exitPending||{};
-  const survivors=previous.filter(p=>!exiting[p.uid]);
-  const board=state.scoreBoard;
-  const previousHistory=state.history||[];
+  let requests={};
+  try{requests=(await get(ref(db,'rooms/'+code+'/joinRequests'))).val()||{};}
+  catch(e){if(!String(e.code||e.message).toLowerCase().includes('permission'))throw e;notice('参加予約には最新のFirebaseルールが必要です。');}
+  if(room!==code||hostToken!==token||!host||roomExpired)return;
+  const previous=original.players;
+  const nextStarterUid=original.result.winnerUid||previous[original.result.winner]?.uid;
+  const exiting=original.exitPending||{};
+  const board=structuredClone(original.scoreBoard||{});
+  const {survivors,admissions}=selectAdmissions(previous,exiting,requests,board);
   for(const p of previous)if(exiting[p.uid])board[p.uid]={name:p.name,score:p.score,departed:true};
-  // Only the original host owns the live deck. If that host leaves, close the room
-  // instead of silently pretending another client has the host's private deck.
-  if(survivors.length<2){
-   state.status='closed';state.phase='closed';
-   state.closedReason='対戦可能な人数が2人未満になりました';
-   await publish();notice(state.closedReason);return;
+  const nextPlayers=[...survivors,...admissions];
+  if(nextPlayers.length<2){
+   state.status='closed';state.phase='closed';state.closedReason='対戦可能な人数が2人未満になりました';
+   await publish();committed=true;notice(state.closedReason);return;
   }
-  const startUid=survivors.some(p=>p.uid===nextStarterUid)?nextStarterUid:survivors[0].uid;
-  state=initialGame(survivors.map(({uid,name})=>({uid,name})),state.round+1,survivors.map(p=>p.score),startUid,state.baseRate,board,rateOptions(state));
-  state.history=structuredClone(previousHistory);
+  for(const p of admissions)board[p.uid]={name:p.name,score:p.score,departed:false};
+  const startUid=nextPlayers.some(p=>p.uid===nextStarterUid)?nextStarterUid:nextPlayers[0].uid;
+  state=initialGame(nextPlayers.map(({uid,name})=>({uid,name})),original.round+1,nextPlayers.map(p=>p.score),startUid,original.baseRate,board,rateOptions(original));
+  state.history=structuredClone(original.history||[]);
   state.hostUid=uid;state.hostToken=hostToken;
-  await publish();
-  if(exiting[uid])await transferHost(survivors[0].uid);
-  notice(`${state.players[state.turn]?.name}さんから新しいゲームを開始します`);
- }catch(e){notice('次のゲームの開始に失敗: '+e.message)}finally{startingNext=false;drain();}
+  const starterName=state.players[state.turn]?.name;
+  // New membership, request deletion, private hands and public round are one write.
+  // If a reservation was cancelled while dealing, write is denied and retried.
+  await publish(null,admissions);committed=true;
+  if(exiting[uid]){
+   // Prefer a connected survivor, not a departed player or a stale seat.
+   const target=nextPlayers.find(p=>presenceOnline[p.uid])||nextPlayers[0];
+   await transferHost(target.uid,true);
+  }else watchActions();
+  notice(`${starterName}さんから新しいゲームを開始します${admissions.length?'（'+admissions.length+'人参加）':''}`);
+ }catch(e){
+  if(!committed&&currentHostSession(code,token)){stopHosting();hostRetryAt=Date.now()+2000;lastRoundRetry=Date.now()+2000;}
+  notice('次のゲームの開始に失敗: '+e.message);
+ }finally{startingNext=false;drain();}
 }
-async function transferHost(nextUid){
- if(!host||!hostToken||!nextUid||nextUid===uid)return;
- const token=instanceToken();
- const result=await runTransaction(path('public'),current=>{
-  if(!current||current.hostUid!==uid||current.hostToken!==hostToken)return;
-  current.hostUid=nextUid;current.hostToken=token;current.leaseUntil=serverNow()+LEASE_MS;return current;
- },{applyLocally:false});
- if(result.committed){host=false;hostToken=null;stopHosting();}
+async function transferHost(nextUid,internal=false){
+ const code=room,oldToken=hostToken,me=uid;
+ if(!currentHostSession(code,oldToken)||!connectionOnline||hostTransition||!nextUid||nextUid===me||!eligibleHost(publicState,nextUid))return false;
+ if(!internal&&(hostStarting||processing||startingGame||startingNext||leaseBusy||(publicState.status!=='lobby'&&!state)||!presenceOnline[nextUid]))return false;
+ const token=instanceToken();hostTransition=true;updateRecoveryStatus();
+ try{
+  const result=await runTransaction(ref(db,'rooms/'+code+'/public'),current=>{
+   if(room!==code||!current||current.hostUid!==me||current.hostToken!==oldToken||expiryReason(current)||!eligibleHost(current,nextUid))return;
+   return {...current,hostUid:nextUid,hostToken:token,leaseUntil:serverNow()+LEASE_MS};
+  },{applyLocally:false});
+  if(result.committed&&room===code){
+   // Usually the public subscription has already revoked the old host.
+   if(currentHostSession(code,oldToken)){
+    publicState=result.snapshot.val();host=false;hostToken=null;stopHosting();render();
+   }
+   notice('ホストを交代しました');
+  }
+  return result.committed;
+ }finally{hostTransition=false;updateRecoveryStatus();drain();}
 }
+$('hostClaim').onclick=()=>checkHostHandoff(true);
+$('hostPass').onclick=async()=>{
+ const next=$('hostPassTarget').value;
+ if(!next||!confirm((members[next]?.name||'選択したプレイヤー')+'さんにホストを交代しますか？'))return;
+ try{if(!await transferHost(next))notice('まだ交代できません。同期の完了後に再試行してください。');}
+ catch(e){notice('ホスト交代に失敗しました: '+e.message);}
+};
 function updateCountdown(){const s=publicState;if(s?.status!=='done'||!s.result)return;if(s.result.bonus?.pending){$('countdown').textContent='追加札の公開 '+s.result.bonus.revealedCount+'/2枚｜精算待ち';return;}const rem=Math.max(0,Math.ceil((s.result.endsAt-Date.now())/1000));const acked=s.players.filter(p=>s.result.acks?.[p.uid]).length;$('countdown').textContent=`確認 ${acked}/${s.players.length}人｜全員OKで即開始・自動開始まで あと${rem}秒`;}
-setInterval(()=>{updateCountdown();updateRecoveryStatus();if(host&&!processing&&state?.status==='done'&&state.result&&!state.result.bonus?.pending&&Number.isFinite(state.result.endsAt)&&Date.now()>=state.result.endsAt)startNextRound();},250);setInterval(()=>{updateEscape();if(roomExpired)return;if(expiryReason(publicState)){checkExpiry();return;}if(host)renewLease();else checkHostHandoff();},3000);
+setInterval(()=>{updateCountdown();updateRecoveryStatus();if(host&&!processing&&!hostTransition&&state?.status==='done'&&state.result&&!state.result.bonus?.pending&&(allPlayersAcknowledged()||(Number.isFinite(state.result.endsAt)&&Date.now()>=state.result.endsAt)))startNextRound();},250);setInterval(()=>{updateEscape();if(roomExpired)return;if(expiryReason(publicState)){checkExpiry();return;}if(host){if(!state&&publicState?.status!=='lobby')beginHosting();renewLease();drain();}else checkHostHandoff();},3000);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden||!room||roomExpired||spectating)return;
+ if(host){lastLeaseRenew=0;if(!state)beginHosting();renewLease();drain();}
+ else checkHostHandoff();
+});
 $('resultOk').onclick=()=>{if(publicState?.status==='done'&&publicState.result&&!publicState.result.bonus?.pending&&!publicState.result.acks?.[uid])sendAction({type:'result_ok',round:publicState.round});};
 $('resultText').addEventListener('click',e=>{
  const button=e.target.closest('button[data-bonus-slot]');if(!button||button.disabled)return;
@@ -773,8 +1008,8 @@ function showYanivCutin(reflected,tenhou=false){
  yanivCutinTimer=setTimeout(()=>{overlay.classList.add('hidden');yanivCutinTimer=null;},1550);
 }
 
-$('backLobby').onclick=()=>{resetRoomUI('部屋の画面を閉じました');};
-function resetRoomUI(message){const wasSpectating=spectating;spectating=false;document.body.classList.remove('spectator-mode');show('spectatorBar',false);show('spectatorResultExit',false);roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;show('ledgerPanel',false);show('escapeRoom',false);document.body.classList.remove("result-mode","compact-playing");rateEffectKey="";if(rateTimer)clearTimeout(rateTimer);show("rateAnnouncement",false);if(!wasSpectating)localStorage.removeItem(ROOM_KEY);if(room&&!wasSpectating){onDisconnect(path('presence/'+uid)).cancel().catch(()=>{});remove(path('presence/'+uid)).catch(()=>{});}if(presenceStop){presenceStop();presenceStop=null;}hostToken=null;stopHosting();listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];room=null;host=false;publicState=null;lastNotifiedTurn="";updateTurnNotification(null);state=null;members={};ownHand=[];handFingerprint='';handInitialized=false;previousHandCount=null;shownResultEffectKey='';leftRoomView=false;if(cutinTimer)clearTimeout(cutinTimer);cutinTimer=null;if(yanivCutinTimer)clearTimeout(yanivCutinTimer);yanivCutinTimer=null;show('luckyCutin',false);show('yanivCutin',false);show('waiting',false);show('game',false);show('roomFinished',false);show('lobby',true);notice(message);}
+$('backLobby').onclick=()=>{if(spectating){leaveSpectator();return;}resetRoomUI('部屋の画面を閉じました');};
+function resetRoomUI(message){const wasSpectating=spectating;spectating=false;joinReserved=false;joinRequestSeen=false;joinRequestBusy=false;show('spectatorResultJoin',false);document.body.classList.remove('spectator-mode');show('spectatorBar',false);show('spectatorResultExit',false);roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;show('ledgerPanel',false);show('escapeRoom',false);document.body.classList.remove("result-mode","compact-playing");rateEffectKey="";if(rateTimer)clearTimeout(rateTimer);show("rateAnnouncement",false);if(!wasSpectating)localStorage.removeItem(ROOM_KEY);if(room&&!wasSpectating){onDisconnect(path('presence/'+uid)).cancel().catch(()=>{});remove(path('presence/'+uid)).catch(()=>{});}if(presenceStop){presenceStop();presenceStop=null;}hostToken=null;stopHosting();listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];room=null;host=false;publicState=null;hostRetryAt=0;lastHostCheck=0;lastLeaseRenew=0;updateRecoveryStatus();lastNotifiedTurn="";updateTurnNotification(null);state=null;members={};ownHand=[];handFingerprint='';handInitialized=false;previousHandCount=null;shownResultEffectKey='';leftRoomView=false;if(cutinTimer)clearTimeout(cutinTimer);cutinTimer=null;if(yanivCutinTimer)clearTimeout(yanivCutinTimer);yanivCutinTimer=null;show('luckyCutin',false);show('yanivCutin',false);show('waiting',false);show('game',false);show('roomFinished',false);show('lobby',true);notice(message);}
 $('leaveRoom').onclick=async()=>{
  if(!room||publicState?.status!=='lobby'){notice('対戦中は退出できません');return;}
  const button=$('leaveRoom');button.disabled=true;
@@ -782,8 +1017,9 @@ $('leaveRoom').onclick=async()=>{
   const ids=Object.keys(members).filter(id=>id!==uid);
   // A host may pass lobby ownership before leaving. This needs the new public rule.
   if(host&&ids.length){
-   const nextHost=ids.sort((a,b)=>(members[a].joinedAt||0)-(members[b].joinedAt||0))[0];
-   await update(path('public'),{hostUid:nextHost,hostToken:instanceToken(),leaseUntil:serverNow()+LEASE_MS});
+   const ordered=ids.sort((a,b)=>(members[a].joinedAt||0)-(members[b].joinedAt||0));
+   const nextHost=ordered.find(id=>presenceOnline[id])||ordered[0];
+   if(!await transferHost(nextHost,true))throw Error('ホスト交代の完了を待ってから退出してください');
   }
   await remove(path('members/'+uid));
   resetRoomUI('退出しました');
@@ -793,16 +1029,22 @@ $('leaveRoom').onclick=async()=>{
   else notice('退出できません: '+(e?.message||String(e)));
  }finally{button.disabled=false;}
 };
-onAuthStateChanged(auth,async u=>{
- if(!u)return;uid=u.uid;$('connection').textContent='接続済み（匿名認証）';
+mountAccount({canLogout:()=>!room,onSignedOut:()=>{localStorage.removeItem(ROOM_KEY);location.reload();},onReady:async u=>{
+ uid=u.uid;const guest=u.isAnonymous;
+ const oldAccount=localStorage.getItem('yanibu-account-uid');
+ if((oldAccount&&oldAccount!==uid)||(!oldAccount&&!guest))localStorage.removeItem(ROOM_KEY);
+ localStorage.setItem('yanibu-account-uid',uid);
+ $('playerName').readOnly=!guest;$('playerName').value=guest?(localStorage.getItem('yanibu-guest-name')||'ゲスト'):u.displayName;$('connection').textContent=guest?'接続済み（ゲスト）':'ログイン済み';
  show('lobby',true);
  const last=localStorage.getItem(ROOM_KEY);
  if(last&&/^[0-9]{6}$/.test(last)){
-  try{const snap=await get(ref(db,'rooms/'+last+'/members/'+uid));
-   if(snap.exists()){$('playerName').value=snap.val().name||'プレイヤー';await joinRoom(last,false,true);}
+  try{const [snap,pSnap]=await Promise.all([get(ref(db,'rooms/'+last+'/members/'+uid)),get(ref(db,'rooms/'+last+'/public'))]);
+   const p=pSnap.val();
+   if(snap.exists()&&(p?.status==='lobby'||p?.players?.some(x=>x.uid===uid))){if(guest)$('playerName').value=snap.val().name||$('playerName').value;await joinRoom(last,false,true);}
+   else if(p&&['playing','done'].includes(p.status)){localStorage.removeItem(ROOM_KEY);await joinSpectator(last);}
    else localStorage.removeItem(ROOM_KEY);
   }catch(e){notice('自動復帰を確認できません。再接続ボタンを押してください。');}
  }
-});
-$('retryReconnect').onclick=()=>{if(spectating&&!roomExpired){joinSpectator(room);return;}if(roomExpired){resetRoomUI('終了済みの部屋から退出しました。');return;}const code=room||localStorage.getItem(ROOM_KEY);if(code)joinRoom(code,false,true);else notice('復帰できるルームがありません');};signInAnonymously(auth).catch(e=>{$('connection').textContent='認証エラー: '+e.message;notice('Firebase Authentication の匿名認証を確認してください')});
+}});
+$('retryReconnect').onclick=()=>{if(spectating&&!roomExpired){joinSpectator(room);return;}if(roomExpired){resetRoomUI('終了済みの部屋から退出しました。');return;}const code=room||localStorage.getItem(ROOM_KEY);if(code)joinRoom(code,false,true);else notice('復帰できるルームがありません');};
 </script></body></html>
