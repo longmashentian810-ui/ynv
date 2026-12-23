@@ -728,7 +728,23 @@ const winnerText=receivers.length>1?`返し成立：${receivers.length}人｜合
 let html=`<div class="result-title">${r.reflected?'ヤニブ返し！':r.tenhou?'天和成立！':'ヤニブ成立！'}</div><p class="result-summary">${winnerText}｜レート ${s.rate}｜次の先手：${esc(s.players[r.winner]?.name||'?')}</p><div class="result-players${s.players.length===MAX_PLAYERS?' six-players':''}" style="--n:${s.players.length}">`;
 s.players.forEach((p,i)=>{const diff=r.deltas?.[i]??((i===r.winner?r.amount:0)-(i===r.payer?r.amount:0));const win=receivers.includes(i),loss=(r.payers||[]).includes(i)||diff<0;const cards=r.hands?.[i];html+=`<div class="result-person ${win?'win':loss?'loss':''}"><div class="result-person-top"><span class="result-role">${win?(r.reflected?'返し成功':'勝者'):loss?'支払':'増減なし'}</span><span class="result-person-name">${esc(p.name)}${p.uid===uid?'（自分）':''}${p.uid===r.declarerUid?'・宣言':''}</span><span class="result-delta">${r.bonus?.pending?'未確定':signed(diff)+'点'}</span></div><div class="result-person-bottom"><div class="result-hand">${Array.isArray(cards)?cards.map((c,j)=>`<span class="result-card suit-${suit(c).name}${i===r.bonus?.loser&&r.bonus.removed?.[j]?' cancelled':''}">${cardMarkup(c)}</span>`).join(''):'<small>手札記録なし</small>'}</div><div class="result-total">合計 <strong>${r.scores[i]}</strong><br>累計 ${signed(p.score)}</div></div></div>`;});$('resultText').innerHTML=html+'</div>'+bonusResultMarkup(s,r);const ack=Boolean(r.acks?.[uid]),pending=Boolean(r.bonus?.pending);$('resultOk').disabled=spectating||ack||pending;$('resultOk').textContent=pending?'追加札の公開待ち':ack?'確認済み ✓（他の人を待機中）':'次のゲームへ';$('resultFooterHint').textContent=spectating?(joinReserved?'参加予約中：空き次第次のゲームから参加します':'観戦中：プレイヤーの確認後に次のゲームへ'):pending?'2枚の公開後に得点確定・次のゲームへ':'全員確認で即開始／未確認でも10秒後に開始';updateCountdown();}
 }
-async function joinRoom(code,create=false,resume=false){if(!uid||!auth.currentUser){notice("ログインまたはゲスト接続してください");return;}if(spectatorJoining||spectating||playerJoining)return;playerJoining=true;try{roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;room=String(code).trim();if(!/^[0-9]{6}$/.test(room)){notice('ルーム番号は数字6桁で入力してください');return;}const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';if(!resume)localStorage.setItem(auth.currentUser.isAnonymous?'yanibu-guest-name':'yanibu-player-name:'+uid,name);try{if(create){const baseRate=Number($('baseRate').value);if(![50,100,150,200,250,300].includes(baseRate))throw Error('レートが不正です');const existed=await get(path('public'));if(existed.exists())throw Error('このルームコードは使用済みです');await set(path('public'),{hostUid:uid,hostToken:instanceToken(),leaseUntil:serverNow()+LEASE_MS,status:'lobby',baseRate,rateHigh:$('rateHigh').checked,rateJoker:$('rateJoker').checked,rateIncludeTen:true,bonusTwo:$('bonusMode').value!=='off',bonusMode:$('bonusMode').value,scoreBoard:{},exitPending:{},players:[],handCounts:[],updatedAt:serverTimestamp()});}
+// Force a fresh credential at admission, so disabled common accounts cannot rejoin with a cached login.
+async function confirmGameAccount(){
+ const user=auth.currentUser;if(!user)throw Error('ログインしてください');
+ if(user.isAnonymous)return;
+ try{await user.getIdToken(true);}
+ catch(e){if(['auth/user-disabled','auth/user-token-expired','auth/id-token-revoked','auth/user-not-found'].includes(e.code))throw Error('このアカウントは参加停止中、またはログインが無効です');throw Error('認証を確認できません。通信を確認して再試行してください');}
+ if(auth.currentUser?.uid!==user.uid)throw Error('ログインをやり直してください');
+}
+let checkingActiveAccount=false;
+setInterval(async()=>{
+ const user=auth.currentUser;if(!room||!user||user.isAnonymous||checkingActiveAccount)return;
+ checkingActiveAccount=true;
+ try{await user.getIdToken(true);}
+ catch(e){if(['auth/user-disabled','auth/user-token-expired','auth/id-token-revoked','auth/user-not-found'].includes(e.code)){resetRoomUI('このアカウントは参加停止中、またはログインが無効です');show('lobby',false);try{await auth.signOut();}catch(_){}}}
+ finally{checkingActiveAccount=false;}
+},60000);
+async function joinRoom(code,create=false,resume=false){if(!uid||!auth.currentUser){notice("ログインまたはゲスト接続してください");return;}if(spectatorJoining||spectating||playerJoining)return;playerJoining=true;try{try{await confirmGameAccount();}catch(e){notice(e.message);return;}roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;room=String(code).trim();if(!/^[0-9]{6}$/.test(room)){notice('ルーム番号は数字6桁で入力してください');return;}const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';if(!resume)localStorage.setItem(auth.currentUser.isAnonymous?'yanibu-guest-name':'yanibu-player-name:'+uid,name);try{if(create){const baseRate=Number($('baseRate').value);if(![50,100,150,200,250,300].includes(baseRate))throw Error('レートが不正です');const existed=await get(path('public'));if(existed.exists())throw Error('このルームコードは使用済みです');await set(path('public'),{hostUid:uid,hostToken:instanceToken(),leaseUntil:serverNow()+LEASE_MS,status:'lobby',baseRate,rateHigh:$('rateHigh').checked,rateJoker:$('rateJoker').checked,rateIncludeTen:true,bonusTwo:$('bonusMode').value!=='off',bonusMode:$('bonusMode').value,scoreBoard:{},exitPending:{},players:[],handCounts:[],updatedAt:serverTimestamp()});}
 const roomSnap=await get(path('public'));if(!roomSnap.exists()){if(resume){resetRoomUI('前回の部屋は存在しません。');return;}throw Error('ルームが存在しません');}
 const p=roomSnap.val();const expired=await get(path('expiration'));
 if(expired.exists()||p.status==='closed'||expiryReason(p)){
@@ -782,6 +798,7 @@ async function joinSpectator(codeValue){
  spectatorJoining=true;
  for(const id of ['create','join','spectate'])$(id).disabled=true;
  try{
+  await confirmGameAccount();
   const [pSnap,eSnap,mSnap]=await Promise.all([get(ref(db,'rooms/'+code+'/public')),get(ref(db,'rooms/'+code+'/expiration')),get(ref(db,'rooms/'+code+'/members'))]);
   if(!pSnap.exists())throw Error('ルームが存在しません');
   const p=pSnap.val();
@@ -865,6 +882,7 @@ async function toggleJoinReservation(){
    if(localStorage.getItem(ROOM_KEY)===code)localStorage.removeItem(ROOM_KEY);
    notice('参加予約を取り消しました。観戦を続けられます。');
   }else{
+   await confirmGameAccount();
    const rate=Number(s.baseRate||50);
    if((rate!==50||bonusMode(s)!=='off')&&!confirm(`基本レート：${rate}点
 ${rateDescription(s)}
