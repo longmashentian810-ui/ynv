@@ -3,8 +3,9 @@ body{background:#15151a;color:#eee;font:16px system-ui;margin:0}main{max-width:7
 </style></head><body><main><a href="./">‹ ヤニブへ戻る</a><h1>開発者モード</h1><section id="accountPanel"></section><p id="notice">管理者認証を確認しています。</p><div id="lab" hidden>
 <section><strong>テストプレイ（通算成績に反映しません）</strong><label>人数 <select id="count"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>基本レート <select id="rate"><option>50</option><option>100</option><option>150</option><option>200</option><option>250</option><option>300</option></select></label><label>追加精算 <select id="bonus"><option value="off">OFF</option><option value="hard">ハード</option><option value="soft">ソフト</option></select></label><button id="start">新規テスト</button><button id="end">テスト終了</button></section>
 <section><h2 id="phase">テスト未開始</h2><div id="table"></div><label>操作する席<select id="seat"></select></label><div id="hand" class="cards"></div><button id="discard">捨てる</button> <button id="drawDeck">山札から引く</button> <button id="drawFace">元の場札を取る</button> <button id="yaniv">ヤニブ宣言</button><div id="result"></div><button id="nextRound" hidden>次のゲームへ</button></section>
-<section><h2>カード指定</h2><small>SA＝♠A、H10＝♥10、DQ＝♦Q、C3＝♣3、JK＝ジョーカー。1人1行。次の山札は左から引く順番です。カードを重複指定できません。</small><label>全員の手札<textarea id="hands" rows="6"></textarea></label><label>場札<input id="top"></label><label>次に引くカード（複数可）<input id="next"></label><label>追加精算札（2人モードのみ・2枚）<input id="extras"></label><button id="fill">現在のカードを入力</button><button id="apply">カード設定を反映</button><p><small>配札後の捨て札と山札を再構成します。捨てた直後（取得待ち）や結果表示中は変更できません。</small></p></section></div></main>
+<section><h2>カード指定</h2><p><small>手札・場札・山札・追加精算札を、54枚からタップして選択します。</small></p><button type="button" id="fill">現在のカードを読み込む</button><div id="devPicker"></div><button type="button" id="apply">カード設定を反映</button><p><small>配札後の捨て札と山札を再構成します。捨てた直後（取得待ち）や結果表示中は変更できません。</small></p></section></div></main>
 <script type="module">import {mountAccount} from './account.js';
+import {createCardPicker} from './dev-card-picker.js?v=1';
 const MAX_PLAYERS=6;let state=null,seat=0,selected=new Set(),allowed=false;
 const $=x=>document.getElementById(x);const show=(id,yes)=>$(id).classList.toggle('hidden',!yes);const notice=x=>{$('notice').textContent=x};const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const val=c=>c.r==='Joker'?0:c.r==='A'?1:c.r==='J'?11:c.r==='Q'?12:c.r==='K'?13:Number(c.r),label=c=>c.r==='Joker'?'🃏':c.r+suit(c).symbol;
@@ -153,8 +154,27 @@ if(a.type==='discard'){if(state.phase!=='discard')throw Error('今は捨てら�
 if(a.type==='draw'){if(state.phase!=='draw')throw Error('先に捨ててください');let c;if(a.source==='face'){c=state.oldFace;if(!c)throw Error('場札を取れません');state.discard=state.discard.filter(x=>!sameCard(x,c));}else if(a.source==='deck'){if(!recycle())throw Error('山札がありません');c=state.deck.pop();}else throw Error('引く場所が不正です');p.hand.push(c);state.lastPickup={uid:user,source:a.source,...(a.source==='face'?{card:c}:{})};state.lastActions=state.lastActions||{};state.lastActions[user]=state.lastPickup;state.oldFace=null;state.phase='discard';state.turn=(i+1)%state.players.length;state.turnsCompleted=(state.turnsCompleted??0)+1;return;}
 throw Error('操作が不正です');}
 const key=c=>c.r==='Joker'?'JK':['S','H','D','C'][Number(c.id.split('-').pop())]+c.r;
-function fill(){if(!state)return;$('hands').value=state.players.map(p=>p.hand.map(key).join(' ')).join('\n');$('top').value=key(state.face);$('next').value=state.deck.length?key(state.deck.at(-1)):'';$('extras').value=(state.bonusCards||[]).map(key).join(' ');}
-function apply(){if(!allowed||!state||state.status!=='playing'||state.phase!=='discard')throw Error('手番開始時のみ指定できます');const pool=fresh(),parse=s=>s.trim().toUpperCase().split(/[ ,，]+/).filter(Boolean),take=k=>{const i=pool.findIndex(c=>key(c)===k);if(i<0)throw Error('カード重複または指定ミス：'+k);return pool.splice(i,1)[0];};let hands=$('hands').value.trim().split('\n').map(parse);if(hands.length!==state.players.length||hands.some(h=>!h.length||h.length>20))throw Error('全員の手札を1〜20枚で指定してください');const top=take($('top').value.trim().toUpperCase()),dealt=hands.map(h=>h.map(take)),next=parse($('next').value).map(take),extra=parse($('extras').value).map(take);if(extra.length!==(state.bonusTwo&&state.players.length===2?2:0))throw Error('追加精算札はONの2人対戦で2枚、それ以外は空欄です');if(!pool.length&&!next.length)throw Error('山札を残してください');state.players.forEach((p,i)=>p.hand=dealt[i]);state.face=top;state.shown=[top];state.discard=[top];state.oldFace=null;state.deck=[...pool,...next.reverse()];state.bonusCards=extra;if(state.turnsCompleted===0){state.rate=state.baseRate+(state.rateHigh&&val(top)>=10?50:0);}selected.clear();draw();notice('カードを設定しました');}
+const devPicker=createCardPicker($('devPicker'));
+function fill(){
+ if(!state)return;
+ const specs=state.players.map((p,i)=>({id:'hand'+i,label:p.name+' の手札',short:'P'+(i+1),max:20,codes:p.hand.map(key)}));
+ specs.push({id:'top',label:'場札',short:'場',max:1,codes:[key(state.face)]},
+ {id:'next',label:'次に引く山札',short:'山',max:54,ordered:true,codes:state.deck.length?[key(state.deck.at(-1))]:[]});
+ if(state.bonusTwo&&state.players.length===2)specs.push({id:'extras',label:'追加精算札',short:'追加',max:2,ordered:true,codes:(state.bonusCards||[]).map(key)});
+ devPicker.setGroups(specs);devPicker.activate('hand0');
+}
+function apply(){
+ if(!allowed||!state||state.status!=='playing'||state.phase!=='discard')throw Error('手番開始時のみ指定できます');
+ const pool=fresh(),take=k=>{const i=pool.findIndex(c=>key(c)===k);if(i<0)throw Error('カード重複または指定ミス');return pool.splice(i,1)[0];};
+ const hands=state.players.map((_,i)=>devPicker.get('hand'+i));
+ if(hands.some(h=>!h.length||h.length>20))throw Error('全員の手札を1〜20枚で指定してください');
+ const top=take(devPicker.get('top')[0]),dealt=hands.map(h=>h.map(take)),next=devPicker.get('next').map(take),extra=devPicker.get('extras').map(take);
+ if(extra.length!==(state.bonusTwo&&state.players.length===2?2:0))throw Error('追加精算札は2枚選択してください');
+ if(!pool.length&&!next.length)throw Error('山札を残してください');
+ state.players.forEach((p,i)=>p.hand=dealt[i]);state.face=top;state.shown=[top];state.discard=[top];state.oldFace=null;state.deck=[...pool,...next.reverse()];state.bonusCards=extra;
+ if(state.turnsCompleted===0){state.rate=state.baseRate+(state.rateHigh&&val(top)>=10?50:0);}
+ selected.clear();draw();notice('カードを設定しました');
+}
 function draw(){if(!state)return;const p=state.players[seat],turn=state.players[state.turn],active=state.status==='playing',mine=active&&seat===state.turn;
  $('phase').textContent='第'+state.round+'ゲーム｜'+(active?turn.name+'の手番・'+(state.phase==='draw'?'取得':'捨てる／宣言'):'結果')+'｜レート '+state.rate;
  $('table').innerHTML='<p>場札：'+label(state.face)+'　次の山札：'+(state.deck.length?label(state.deck.at(-1)):'なし')+'（残り'+state.deck.length+'枚）</p>'+state.players.map((x,i)=>'<p><b>'+x.name+'</b> '+x.hand.map(label).join(' ')+' ｜合計 '+sum(x.hand)+' ／ 累計 '+x.score+'pt</p>').join('');
