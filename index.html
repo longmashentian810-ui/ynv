@@ -367,7 +367,7 @@ function updateEscape(){
  show('escapeRoom',Boolean(alone&&Date.now()-aloneSince>=60000));
 }
 $('escapeRoom').onclick=()=>{updateEscape();if($('escapeRoom').classList.contains('hidden'))return;if(confirm('他の参加者が1分以上不在です。未決着のゲームから離れ、自動復帰を解除しますか？'))resetRoomUI('通信待ちを終了しました。確定済みの得点は部屋に残ります。');};
-$('forgetRoom').onclick=()=>{if(spectating){leaveSpectator();return;}if(room&&!roomExpired&&!leftRoomView&&publicState?.status==='playing'&&connectionOnline){notice('対戦中は退出予約を利用してください。');return;}if(confirm('前回の部屋への自動復帰を解除しますか？'))resetRoomUI('自動復帰を解除しました。新しい部屋を作成できます。');};
+$('forgetRoom').onclick=()=>{if(spectating){leaveSpectator();return;}if(room&&!roomExpired&&!leftRoomView&&['playing','done'].includes(publicState?.status)&&connectionOnline){notice('対戦中は退出予約を利用してください。');return;}if(confirm('前回の部屋への自動復帰を解除しますか？'))resetRoomUI('自動復帰を解除しました。新しい部屋を作成できます。');};
 async function startPresence(){
  if(spectating||roomExpired||!room||!uid||publicState?.status==='closed')return;
  const r=path('presence/'+uid);
@@ -532,13 +532,24 @@ function revealBonus(user,a){
   finalizeResult(Math.max(0,b.baseAmount+bonusAdjustmentAmount(b)));
  }
 }
-function action(user,a){
+function exitDue(p,pending,round){return pending===true||Number.isInteger(pending)&&(round>=pending||p.score<=0);}
+async function getExitSettings(target=null){
+ const user=auth.currentUser;if(!user)throw Error('ログインしてください');
+ const query=target?'?room='+encodeURIComponent(room)+'&uid='+encodeURIComponent(target):'';
+ const r=await fetch('https://dobon-online-2sw1.onrender.com/api/stats/game-settings'+query,{headers:{Authorization:'Bearer '+await user.getIdToken()},cache:'no-store'});
+ if(!r.ok)throw Error('退出設定を取得できません。再試行してください');
+ const data=await r.json();if(!Number.isInteger(data.winningExitGames)||data.winningExitGames<0||data.winningExitGames>100)throw Error('退出設定が不正です');return data;
+}
+function action(user,a,exitGames=10,forceExit=false){
 if(a?.round!==undefined&&a.round!==state?.round)throw Error('前のゲームの操作です');
 if(a?.type==='bonus_reveal'){revealBonus(user,a);return;}
-if(a?.type==='exit_toggle'){
- if(!state||!['playing','done'].includes(state.status)||!state.players.some(p=>p.uid===user))throw Error('退出予約できません');
+if(a?.type==='exit_toggle'||a?.type==='exit_force'){
+ const p=state?.players?.find(p=>p.uid===user);
+ if(!state||!['playing','done'].includes(state.status)||!p)throw Error('退出予約できません');
  state.exitPending=state.exitPending||{};
- if(state.exitPending[user])delete state.exitPending[user];else state.exitPending[user]=true;
+ if(a.type==='exit_force'){if(!forceExit)throw Error('観戦専用のアカウントのみ対象です');state.exitPending[user]=true;}
+ else if(state.exitPending[user])delete state.exitPending[user];
+ else state.exitPending[user]=p.score>0&&exitGames>0?state.round+exitGames:true;
  return;
 }
 if(a?.type==='result_ok'){
@@ -561,7 +572,7 @@ async function handleAction(snap){
   if(!a)return;
   if(state.processedActions?.[snap.key]){await remove(actionRef);return;}
   const before=structuredClone(state);
-  try{action(user,a);}
+  try{let games=10,force=false;if(a.type==='exit_force'){const config=await getExitSettings(user);force=config.targetSpectatorOnly===true;games=config.winningExitGames;}else if(a.type==='exit_toggle'&&!state.exitPending?.[user]&&state.players.find(p=>p.uid===user)?.score>0)games=(await getExitSettings()).winningExitGames;if(!currentHostSession(code,token))return;action(user,a,games,force);}
   catch(e){
    // Invalid actions can be discarded. A valid action with an uncertain
    // network commit must not be deleted or replayed from stale local state.
@@ -714,7 +725,7 @@ function render(){const s=publicState;document.body.classList.toggle('result-mod
 renderLedger(s);if(s.status==='lobby')return;if(!spectating&&s.status==='playing'&&!s.players.some(p=>p.uid===uid)){leftRoomView=true;render();return;}
 if(s.status==='done'&&s.result){const effectKey=`${s.round}-${s.result.reflected?'reflect':s.result.tenhou?'tenhou':'normal'}`;if(shownResultEffectKey!==effectKey){shownResultEffectKey=effectKey;showYanivCutin(Boolean(s.result.reflected),Boolean(s.result.tenhou));}}else if(s.status==='playing'){shownResultEffectKey='';}$('roundText').innerHTML=`第${s.round}ゲーム｜<span class="rate-live${s.rate>(s.baseRate||50)?' raised':''}">レート ${s.rate}${s.rate>(s.baseRate||50)?' ↑ ＋'+(s.rate-(s.baseRate||50)):''}</span>｜先手：${esc(s.players.find(p=>p.uid===s.starterUid)?.name||'?')}${s.status==='playing'&&(s.turnsCompleted??0)<s.players.length?'｜天和対象':''}`;$('deckCount').textContent=s.deckCount+'枚';const face=$('faceCards');face.replaceChildren();const pi=playerIndex(),mineTurn=!spectating&&pi===s.turn,isDiscard=mineTurn&&s.phase==='discard'&&s.status==='playing',isDraw=mineTurn&&s.phase==='draw'&&s.status==='playing';
 renderPickupChoices(s,face,isDiscard,isDraw);show('bonusTable',s.status==='playing'&&s.bonusCount===2);$('bonusTableTitle').textContent='追加精算札・'+bonusModeName(bonusMode(s));
-$('players').replaceChildren();s.players.forEach((p,i)=>{const x=document.createElement('div');x.className='player'+(s.turn===i?' active':'');x.style.setProperty('--player-color',playerColors[i%playerColors.length]);const name=document.createElement('span');name.className='player-name';name.textContent=p.name+(p.uid===uid?'（自分）':'');name.title=name.textContent;const count=document.createElement('span');count.className='player-count';count.textContent=(s.handCounts?.[i]??'?')+'枚';const score=document.createElement('span');score.className='player-score';score.textContent=(p.score>=0?'+':'')+p.score+'点'+(!spectating&&connectionOnline&&!presenceOnline[p.uid]?'・通信待ち':'');const last=document.createElement('span');const pa=s.lastActions?.[p.uid];last.className='player-action '+(pa?.source==='deck'?'deck':pa?'face':'');last.textContent=pickupText(pa);x.append(name,count,score,last);$('players').append(x)});renderScoreboard($('scoreBoard'),s.scoreBoard,s.players);const queued=Boolean(s.exitPending?.[uid]);$('reserveExit').classList.toggle('queued',queued);$('reserveExit').textContent=queued?'このゲーム終了後に退出：ON（タップで取消）':'このゲーム終了後に退出：OFF';$('reserveExit').disabled=!s.players.some(p=>p.uid===uid);
+$('players').replaceChildren();s.players.forEach((p,i)=>{const x=document.createElement('div');x.className='player'+(s.turn===i?' active':'');x.style.setProperty('--player-color',playerColors[i%playerColors.length]);const name=document.createElement('span');name.className='player-name';name.textContent=p.name+(p.uid===uid?'（自分）':'');name.title=name.textContent;const count=document.createElement('span');count.className='player-count';count.textContent=(s.handCounts?.[i]??'?')+'枚';const score=document.createElement('span');score.className='player-score';score.textContent=(p.score>=0?'+':'')+p.score+'点'+(!spectating&&connectionOnline&&!presenceOnline[p.uid]?'・通信待ち':'');const last=document.createElement('span');const pa=s.lastActions?.[p.uid];last.className='player-action '+(pa?.source==='deck'?'deck':pa?'face':'');last.textContent=pickupText(pa);x.append(name,count,score,last);$('players').append(x)});renderScoreboard($('scoreBoard'),s.scoreBoard,s.players);const reservation=s.exitPending?.[uid],queued=Boolean(reservation);$('reserveExit').classList.toggle('queued',queued);$('reserveExit').textContent=queued?(Number.isInteger(reservation)&&reservation>s.round?'あと'+(reservation-s.round)+'ゲーム（第'+reservation+'ゲーム終了後）に退出（取消）':'このゲーム終了後に退出：ON（タップで取消）'):'退出予約：OFF';$('reserveExit').disabled=!s.players.some(p=>p.uid===uid);
 const pickup=s.lastPickup;const pickupPlayer=pickup&&s.players.find(p=>p.uid===pickup.uid);$('lastPickup').textContent=pickupPlayer?`直前：${pickupPlayer.name}｜${pickupText(pickup)}`:'直前の行動：まだありません';
 $('myCount').textContent=`${ownHand.length}枚（合計${sum(ownHand)}点）`;$('myHand').replaceChildren();const displayed=ownHand.map((c,i)=>({c,i}));if(sortDescending)displayed.sort((a,b)=>val(b.c)-val(a.c)||a.i-b.i);displayed.forEach(({c,i})=>{let x=document.createElement('div');x.className='card'+(selected.has(i)?' chosen':'');paintCard(x,c);x.onclick=()=>{if(!isDiscard)return;selected.has(i)?selected.delete(i):selected.add(i);render()};$('myHand').append(x)});
 $('sortHand').textContent=`数字の大きい順に並べる：${sortDescending?'ON':'OFF'}`;
@@ -740,7 +751,7 @@ async function refreshPlayAccess(){
 async function confirmGameAccount(){
  const user=auth.currentUser;if(!user)throw Error('ログインしてください');
  if(user.isAnonymous)return;
- try{await user.getIdToken();if(await refreshPlayAccess()&&room){const code=room;if(joinReserved)await remove(ref(db,'rooms/'+code+'/joinRequests/'+uid)).catch(()=>{});if(!spectating){if(publicState?.status==='lobby'){if(host){const target=Object.keys(members).find(id=>id!==uid&&presenceOnline[id]);if(target)await transferHost(target,true).catch(()=>{});}await remove(path('members/'+uid)).catch(()=>{});}else if(!publicState?.exitPending?.[uid])await push(path('actions/'+uid),{type:'exit_toggle',round:publicState?.round}).catch(()=>{});resetRoomUI('観戦専用に変更されました');await joinSpectator(code);}}}
+ try{await user.getIdToken(true);}
  catch(e){if(['auth/user-disabled','auth/user-token-expired','auth/id-token-revoked','auth/user-not-found'].includes(e.code))throw Error('このアカウントは参加停止中、またはログインが無効です');throw Error('認証を確認できません。通信を確認して再試行してください');}
  if(auth.currentUser?.uid!==user.uid)throw Error('ログインをやり直してください');
  if(await refreshPlayAccess())throw Error('このアカウントは観戦専用です');
@@ -749,7 +760,7 @@ let checkingActiveAccount=false;
 setInterval(async()=>{
  const user=auth.currentUser;if(!user||user.isAnonymous||checkingActiveAccount)return;
  checkingActiveAccount=true;
- try{await user.getIdToken(true);}
+ try{await user.getIdToken();if(await refreshPlayAccess()&&room){const code=room;if(joinReserved)await remove(ref(db,'rooms/'+code+'/joinRequests/'+uid)).catch(()=>{});if(!spectating){if(publicState?.status==='lobby'){if(host){const target=Object.keys(members).find(id=>id!==uid&&presenceOnline[id]);if(target)await transferHost(target,true).catch(()=>{});}await remove(path('members/'+uid)).catch(()=>{});}else await push(path('actions/'+uid),{type:'exit_force',round:publicState?.round}).catch(()=>{});resetRoomUI('観戦専用に変更されました');await joinSpectator(code);}}}
  catch(e){if(['auth/user-disabled','auth/user-token-expired','auth/id-token-revoked','auth/user-not-found'].includes(e.code)){resetRoomUI('このアカウントは参加停止中、またはログインが無効です');show('lobby',false);try{await auth.signOut();}catch(_){}}}
  finally{checkingActiveAccount=false;}
 },15000);
@@ -845,7 +856,7 @@ function updateJoinReservationUI(){
  const s=publicState;
  const lobby=s?.status==='lobby';
  const seats=lobby?Object.keys(members).length:(s?.players?.length||0);
- const exits=lobby?0:(s?.players||[]).filter(p=>s.exitPending?.[p.uid]).length;
+ const exits=lobby?0:(s?.players||[]).filter(p=>exitDue(p,s.exitPending?.[p.uid],s.round)).length;
  const label=joinReserved?'参加予約を取り消す':lobby?'この部屋に参加':'次のゲームから参加';
  for(const id of ['spectatorJoin','spectatorResultJoin']){const b=$(id);b.textContent=label;b.disabled=spectatorOnly||joinRequestBusy||admittingPlayer||!connectionOnline||(lobby&&seats>=MAX_PLAYERS)||!s||s.status==='closed';}
  for(const id of ['spectatorExit','spectatorResultExit'])$(id).disabled=joinRequestBusy||admittingPlayer;
@@ -958,19 +969,21 @@ async function startNextRound(){
   if(room!==code||hostToken!==token||!host||roomExpired)return;
   const previous=original.players;
   const nextStarterUid=original.result.winnerUid||previous[original.result.winner]?.uid;
-  const exiting=original.exitPending||{};
+  const pending=original.exitPending||{};
+   const exiting=Object.fromEntries(previous.filter(p=>exitDue(p,pending[p.uid],original.round)).map(p=>[p.uid,true]));
   const board=structuredClone(original.scoreBoard||{});
   const {survivors,admissions}=selectAdmissions(previous,exiting,requests,board);
   for(const p of previous)if(exiting[p.uid])board[p.uid]={name:p.name,score:p.score,departed:true};
   const nextPlayers=[...survivors,...admissions];
   if(nextPlayers.length<2){
-   state.status='closed';state.phase='closed';state.closedReason='対戦可能な人数が2人未満になりました';
+   state.scoreBoard=board;state.status='closed';state.phase='closed';state.closedReason='対戦可能な人数が2人未満になりました';
    await publish();committed=true;notice(state.closedReason);return;
   }
   for(const p of admissions)board[p.uid]={name:p.name,score:p.score,departed:false};
   const startUid=nextPlayers.some(p=>p.uid===nextStarterUid)?nextStarterUid:nextPlayers[0].uid;
   state=initialGame(nextPlayers.map(({uid,name})=>({uid,name})),original.round+1,nextPlayers.map(p=>p.score),startUid,original.baseRate,board,rateOptions(original));
   state.history=structuredClone(original.history||[]);
+   state.exitPending=Object.fromEntries(survivors.filter(p=>pending[p.uid]).map(p=>[p.uid,pending[p.uid]]));
   state.hostUid=uid;state.hostToken=hostToken;
   const starterName=state.players[state.turn]?.name;
   // New membership, request deletion, private hands and public round are one write.
@@ -1028,7 +1041,7 @@ $('resultText').addEventListener('click',e=>{
  button.disabled=true;sendAction({type:'bonus_reveal',round:s.round,slot:Number(button.dataset.bonusSlot)});
 });
 $('sortHand').onclick=()=>{sortDescending=!sortDescending;render();};
-$('reserveExit').onclick=()=>sendAction({type:'exit_toggle'});
+$('reserveExit').onclick=()=>{const s=publicState,me=s?.players?.find(p=>p.uid===uid);if(!me)return;if(confirm(s.exitPending?.[uid]?'退出予約を取り消しますか？':me.score>0?'勝ち越し中です。指定ゲーム数の経過後に退出する予約をしますか？':'このゲーム終了後に退出しますか？'))sendAction({type:'exit_toggle'});};
 // Flash only on this device. Neither the rank nor the effect is written to public Firebase data.
 function luckyCutinRank(rank,random=Math.random){
  return rank==='A'||rank==='Joker'||(['J','Q','K'].includes(rank)&&random()<0.1);
