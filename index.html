@@ -99,7 +99,7 @@ body.spectator-mode #game .card{cursor:default}
 <div id="spectatorBar" class="panel hidden"><div><strong>観戦モード</strong> ｜ <span id="spectatorRoom"></span><br><small>手札は非公開・操作不可</small><small id="spectatorJoinHint"></small></div><div class="spectator-buttons"><button id="spectatorJoin" type="button">次のゲームから参加</button><button id="spectatorExit" type="button">観戦終了</button></div></div><section id="waiting" class="panel hidden"><h2>ルーム <span id="roomLabel"></span></h2><div id="lobbyRate" class="warn-rate"></div><div id="lobbyHostState" class="host-state" role="status"></div><div id="memberList"></div><div class="share-area"><div>友達を招待</div><div class="share-code" id="inviteCode"></div><div class="row"><button id="shareRoom" type="button">📤 LINEなどで共有</button><button id="copyInvite" type="button">招待文をコピー</button><button id="copyPasskey" type="button">パスキーのみコピー</button></div><p class="share-tip">共有できない場合は招待文をコピーしてLINEなどに貼り付けてください。</p></div><button id="startGame" class="player-only">対戦開始（ホストのみ）</button><button id="leaveRoom" class="player-only">退出する</button><p class="muted player-only">通信が切れても同じ端末・ブラウザで復帰できます。ホスト不在時は約20秒で参加者に自動引き継ぎします。</p></section>
 <section id="game" class="hidden"><div class="panel"><div id="roundText"></div><div id="gameHostState" class="host-state" role="status"></div><div id="turnAlert" class="hidden" role="status" aria-live="polite">あなたの番！</div><div class="players" id="players"></div><div class="row"><button id="escapeRoom" class="hidden" type="button">通信待ちを終了して退出</button><button id="reserveExit" class="exit-toggle player-only" type="button">このゲーム終了後に退出：OFF</button></div><div class="info" id="lastPickup">直前の行動：まだありません</div><details class="scoreboard"><summary>部屋の累積得点（退出者含む）</summary><div id="scoreBoard"></div></details></div>
 <div class="panel"><div class="row"><div><strong>山札</strong><div class="card back" id="deckCard">🂠</div><small id="deckCount"></small><small id="deckPickupHint" class="pickup-tag hidden">取得可能</small></div><div><strong>場札</strong><div id="faceCards" class="cards"></div></div><div id="bonusTable" class="hidden"><strong id="bonusTableTitle">追加精算札</strong><div class="bonus-backs"><div class="card back" aria-label="裏向きの追加札1">🂠</div><div class="card back" aria-label="裏向きの追加札2">🂠</div></div></div></div><div class="row player-only"><button id="drawDeck">山札から引く</button><button id="drawFace">捨てる前の場札を取る</button></div></div>
-<div class="panel"><div id="status" class="status"></div><div class="player-only"><h3>自分の手札 <span id="myCount"></span></h3><div class="row"><button id="sortHand">数字の大きい順に並べる：OFF</button></div><div id="myHand" class="cards"></div><div class="row"><button id="discard">選択したカードを捨てる</button><button id="yaniv">ヤニブ宣言</button></div></div><details class="rules-help player-only"><summary>遊び方</summary><small>自分のターンの開始時、手札合計が5点以下ならヤニブを宣言できます。最初の1周目に捨てる前のヤニブが成功すると天和（返しと同じ2倍得点）です。返された場合は通常のヤニブ返しが成立します。宣言者以下かつ相手の中で手札合計が最小の人だけが返し成功です。最小点数が同点の相手が複数いる場合、宣言者の支払額をその人たちで均等分配します。50点未満の端数は出さず、余った50点単位を抽選で配ります。捨てる場合はカードを選択 → 捨てる → 山札または捨てる前の場札から1枚取ります。</small></details></div>
+<div class="panel"><div id="status" class="status"></div><div class="player-only"><h3>自分の手札 <span id="myCount"></span></h3><div class="row"><button id="sortHand">数字の大きい順に並べる：OFF</button></div><div id="myHand" class="cards"></div><div class="row"><button id="discard">選択したカードを捨てる</button><button id="yaniv">ヤニブ宣言</button></div></div><details class="rules-help player-only"><summary>遊び方</summary><small>自分のターンの開始時、手札合計が5点以下ならヤニブを宣言できます。最初の1周目に捨てる前のヤニブが成功すると天和です。天和は対戦相手全員から、各人との手札合計の差×現在レート×2を受け取ります。返された場合は通常のヤニブ返しが成立します。宣言者以下かつ相手の中で手札合計が最小の人だけが返し成功です。最小点数が同点の相手が複数いる場合、宣言者の支払額をその人たちで均等分配します。50点未満の端数は出さず、余った50点単位を抽選で配ります。捨てる場合はカードを選択 → 捨てる → 山札または捨てる前の場札から1枚取ります。</small></details></div>
 <div id="result" class="panel hidden"><h2>ゲーム結果</h2><div id="resultHostState" class="host-state" role="status"></div><div id="resultText"></div><div class="result-footer"><p id="countdown" class="status"></p><button id="resultOk" class="player-only">次のゲームへ</button><button id="spectatorResultJoin" type="button" class="hidden">次のゲームから参加</button><button id="spectatorResultExit" type="button" class="hidden">観戦終了</button><small id="resultFooterHint">全員確認で即開始／未確認でも10秒後に開始</small></div></div></section><section id="roomFinished" class="closed-panel hidden"><h2 id="finishedTitle">部屋の対戦が終了しました</h2><div id="finishedScore"></div><p id="finishedMessage"></p><button id="backLobby" type="button">ロビー画面へ戻る</button></section>
 <section id="ledgerPanel" class="ledger-panel hidden"><div class="ledger-head"><h3>📋 対戦履歴・精算表</h3><div class="ledger-actions"><button id="copySettlement" type="button">精算表をコピー</button><button id="downloadHistory" type="button">履歴CSV</button></div></div><div id="ledgerSummary"></div><h4>精算表（部屋の開始からの累計）</h4><div id="settlementTable" class="ledger-scroll"></div><p class="ledger-meta">プラスは受取額、マイナスは支払額です。退出した人も部屋が終了するまで表示します。現金の受け渡しは未処理です。</p><h4>精算の送金先（相殺後）</h4><div id="settlementTransfers"></div><h4>ゲーム別の対戦履歴</h4><div id="historyList" class="history-list"></div></section><div class="panel" id="recoveryPanel"><strong>接続・進行状況</strong><div id="recoveryStatus">参加後に表示します</div><div id="hostPassControls" class="hidden"><label for="hostPassTarget">ホスト交代先</label><select id="hostPassTarget"></select><button id="hostPass" type="button">ホストを交代</button></div><button id="hostClaim" type="button" class="hidden">ホストを引き継ぐ</button><button id="retryReconnect" type="button">ルームに再接続する</button><button id="forgetRoom" type="button">前回の部屋への自動復帰を解除</button></div><div class="panel"><strong>お知らせ</strong><div id="notice" aria-live="polite">ルームに参加してください。</div></div></main>
 <script type="module">
@@ -425,11 +425,13 @@ function settle(index){
  if(reflected){
   winner=state.players.reduce((best,p,i)=>i!==index&&scores[i]<=caller&&(best<0||scores[i]<scores[best])?i:best,-1);
  }
- const amount=(Math.max(...scores)-Math.min(...scores))*state.rate*((reflected||tenhou)?2:1);
- // On a return, the declarer alone pays. Otherwise highest non-winner(s) pay.
- // Tied highest totals share the payment, with random 50-point remainders.
+ // On a successful tenhou, each current opponent pays their own difference at double rate.
+ // Otherwise preserve the regular Yaniv and return settlements.
  const maxLoserScore=Math.max(...scores.filter((_,i)=>i!==winner));
- const payers=reflected?[index]:scores.map((score,i)=>i!==winner&&score===maxLoserScore?i:-1).filter(i=>i>=0);
+ const payers=reflected?[index]:scores.map((score,i)=>i!==winner&&(tenhou||score===maxLoserScore)?i:-1).filter(i=>i>=0);
+ const amount=tenhou
+  ?payers.reduce((total,i)=>total+(scores[i]-caller)*state.rate*2,0)
+  :(Math.max(...scores)-Math.min(...scores))*state.rate*(reflected?2:1);
  state.status='done';state.phase='done';
  state.result={scores,receivers:reflected?reflectors:[winner],hands:state.players.map(p=>p.hand.map(c=>({...c}))),declarerUid:state.players[index].uid,winner,winnerUid:state.players[winner].uid,payer:reflected?index:null,payers,amount,reflected,tenhou,round:state.round,acks:{}};
  if(state.players.length===2&&state.bonusTwo===true&&state.bonusCards?.length===2){
@@ -444,7 +446,11 @@ function finalizeResult(amount){
  const r=state.result;
  if(r.finalized)return;
  const {payers,winner,scores,reflected,tenhou}=r;
- const losses=splitLosses(amount,payers.length);
+ // The two-player bonus already adjusts its single payer's final amount.
+ // For multi-player tenhou, do not split: each opponent pays their own difference.
+ const losses=tenhou&&!reflected&&!r.bonus
+  ?payers.map(i=>(scores[i]-scores[winner])*state.rate*2)
+  :splitLosses(amount,payers.length);
  // All successful reflectors share the single payment; old saved rounds keep their original winner.
  const receivers=Array.isArray(r.receivers)&&r.receivers.length?r.receivers:[winner];
  const gains=splitLosses(losses.reduce((a,b)=>a+b,0),receivers.length);
