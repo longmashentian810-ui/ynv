@@ -1,0 +1,171 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ヤニブ 開発者モード</title><style>
+body{background:#15151a;color:#eee;font:16px system-ui;margin:0}main{max-width:760px;margin:auto;padding:16px}section{background:#222229;border:1px solid #444;border-radius:12px;padding:16px;margin:12px 0}button,select,input,textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid #555;margin:4px 0}button{background:#ffda61;color:#222;font-weight:bold;cursor:pointer}button:disabled{opacity:.4}input,textarea,select{background:#30303a;color:white;box-sizing:border-box}textarea,input{width:100%}label{display:block;margin-top:8px}a{color:#ffda61}.cards{display:flex;flex-wrap:wrap;gap:5px}.card{background:white;color:black;font-size:21px;padding:9px 7px}.suit-heart{color:#c12438}.suit-diamond{color:#2058be}.suit-club{color:#1b8a50}.chosen{outline:3px solid #ffda61}.hidden,[hidden]{display:none!important}#notice{color:#ffda61}small{color:#ccc}pre{white-space:pre-wrap}
+</style></head><body><main><a href="./">‹ ヤニブへ戻る</a><h1>開発者モード</h1><section id="accountPanel"></section><p id="notice">管理者認証を確認しています。</p><div id="lab" hidden>
+<section><strong>テストプレイ（通算成績に反映しません）</strong><label>人数 <select id="count"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>基本レート <select id="rate"><option>50</option><option>100</option><option>150</option><option>200</option><option>250</option><option>300</option></select></label><label>追加精算 <select id="bonus"><option value="off">OFF</option><option value="hard">ハード</option><option value="soft">ソフト</option></select></label><button id="start">新規テスト</button><button id="end">テスト終了</button></section>
+<section><h2 id="phase">テスト未開始</h2><div id="table"></div><label>操作する席<select id="seat"></select></label><div id="hand" class="cards"></div><button id="discard">捨てる</button> <button id="drawDeck">山札から引く</button> <button id="drawFace">元の場札を取る</button> <button id="yaniv">ヤニブ宣言</button><div id="result"></div><button id="nextRound" hidden>次のゲームへ</button></section>
+<section><h2>カード指定</h2><small>SA＝♠A、H10＝♥10、DQ＝♦Q、C3＝♣3、JK＝ジョーカー。1人1行。次の山札は左から引く順番です。カードを重複指定できません。</small><label>全員の手札<textarea id="hands" rows="6"></textarea></label><label>場札<input id="top"></label><label>次に引くカード（複数可）<input id="next"></label><label>追加精算札（2人モードのみ・2枚）<input id="extras"></label><button id="fill">現在のカードを入力</button><button id="apply">カード設定を反映</button><p><small>配札後の捨て札と山札を再構成します。捨てた直後（取得待ち）や結果表示中は変更できません。</small></p></section></div></main>
+<script type="module">import {mountAccount} from './account.js';
+const MAX_PLAYERS=6;let state=null,seat=0,selected=new Set(),allowed=false;
+const $=x=>document.getElementById(x);const show=(id,yes)=>$(id).classList.toggle('hidden',!yes);const notice=x=>{$('notice').textContent=x};const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const val=c=>c.r==='Joker'?0:c.r==='A'?1:c.r==='J'?11:c.r==='Q'?12:c.r==='K'?13:Number(c.r),label=c=>c.r==='Joker'?'🃏':c.r+suit(c).symbol;
+const suits=[{symbol:'♠',name:'spade'},{symbol:'♥',name:'heart'},{symbol:'♦',name:'diamond'},{symbol:'♣',name:'club'}];
+function suit(c){return c.r==='Joker'?{symbol:'',name:'joker'}:suits[Number(String(c.id).split('-').pop())]||{symbol:'',name:'spade'};}
+function cardMarkup(c){return c.r==='Joker'?'<span class="rank">🃏</span>':`<span class="rank">${esc(c.r)}</span><span class="suit">${suit(c).symbol}</span>`;}
+function paintCard(x,c){x.classList.add('suited','suit-'+suit(c).name);x.innerHTML=cardMarkup(c);x.setAttribute('aria-label',label(c));}
+function sameCard(a,b){return a&&b&&a.id===b.id&&a.r===b.r;}
+function bonusMode(s){return ['off','hard','soft'].includes(s?.bonusMode)?s.bonusMode:s?.bonusTwo===true?'hard':'off';}
+function bonusModeName(mode){return mode==='soft'?'ソフト':mode==='hard'?'ハード':'OFF';}
+function rateOptions(s){const mode=bonusMode(s);return {high:s?.rateHigh??true,joker:s?.rateJoker??true,includeTen:s?.rateIncludeTen??false,bonusTwo:mode!=='off',bonusMode:mode};}
+function rateDescription(s){const o=rateOptions(s);return `${o.high?(o.includeTen?'10・J・Q・K':'J・Q・K')+'：ON':'10以上：OFF'} ／ ジョーカー：${o.joker?'ON':'OFF'} ／ 2人追加精算：${bonusModeName(o.bonusMode)}`;}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fresh=()=>shuffle([...ranks.flatMap(r=>Array.from({length:4},(_,i)=>({r,id:r+'-'+i}))),{r:'Joker',id:'Joker-0'},{r:'Joker',id:'Joker-1'}]);
+const sum=h=>h.reduce((s,c)=>s+val(c),0);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function valid(cards){if(!cards.length)return false;if(cards.length===1)return true;const non=cards.filter(c=>c.r!=='Joker'),j=cards.length-non.length;if(non.length&&non.every(c=>val(c)===val(non[0])))return true;if(cards.length<3)return false;const nums=non.map(val);if(new Set(nums).size!==nums.length)return false;for(let n=1;n+cards.length-1<=13;n++)if(nums.every(x=>x>=n&&x<n+cards.length))return true;return false;}
+function initialGame(players,round=1,scores=null,startUid=null,baseRate=50,scoreBoard=null,options=rateOptions(null)){if(players.length<2||players.length>MAX_PLAYERS)throw Error('2〜'+MAX_PLAYERS+'人で開始してください');const startTurn=Math.max(0,players.findIndex(p=>p.uid===startUid));let deck,face,rate=baseRate,hands;let tries=0;do{deck=fresh();hands=players.map(()=>[]);for(let j=0;j<5;j++)hands.forEach(h=>h.push(deck.pop()));face=deck.pop();if(face.r==='Joker'&&options.joker)rate+=50;tries++;}while(face.r==='Joker'&&tries<100);if(options.high&&(options.includeTen?val(face)>=10:['J','Q','K'].includes(face.r)))rate+=50;const bonusCards=options.bonusTwo&&players.length===2?[deck.pop(),deck.pop()]:[];return {bonusTwo:options.bonusTwo===true,bonusMode:bonusMode(options),bonusCards,players:players.map((p,i)=>({...p,hand:hands[i],score:scores?.[i]??0})),baseRate,rateHigh:options.high,rateJoker:options.joker,rateIncludeTen:options.includeTen,history:[],scoreBoard:scoreBoard||Object.fromEntries(players.map((p,i)=>[p.uid,{name:p.name,score:scores?.[i]??0,departed:false}])),exitPending:{},deck,discard:[face],face,shown:[face],oldFace:null,round,rate,turnsCompleted:0,turn:startTurn,starterUid:players[startTurn].uid,phase:'discard',status:'playing',result:null,lastPickup:null,lastActions:{}};}
+function recycle(){if(state.deck.length)return true;const remaining=state.discard.filter(c=>!sameCard(c,state.face));if(!remaining.length)return false;state.deck=shuffle(remaining);state.discard=[state.face];return true;}
+// Only players tied for the highest hand total among non-winners pay.
+// If there is a tie, split the amount as fairly as possible in 50-point units.
+function splitLosses(total, playerCount){
+ if(playerCount<1)return [];
+ const units=Math.round(total/50);
+ const base=Math.floor(units/playerCount);
+ const extra=units%playerCount;
+ const losses=Array(playerCount).fill(base*50);
+ const order=shuffle([...Array(playerCount).keys()]);
+ for(let i=0;i<extra;i++)losses[order[i]]+=50;
+ return losses;
+}
+function settle(index){
+ const scores=state.players.map(p=>sum(p.hand));
+ const caller=scores[index];
+ let winner=index;
+ const lowestOpponent=Math.min(...scores.filter((_,i)=>i!==index));
+ const reflectors=scores.map((score,i)=>i!==index&&score===lowestOpponent&&score<=caller?i:-1).filter(i=>i>=0);
+ const reflected=reflectors.length>0;
+ // Yaniv-return takes priority over tenhou if any opponent qualifies.
+ const tenhou=!reflected&&(state.turnsCompleted??0)<state.players.length;
+ if(reflected){
+  winner=state.players.reduce((best,p,i)=>i!==index&&scores[i]<=caller&&(best<0||scores[i]<scores[best])?i:best,-1);
+ }
+ const amount=(Math.max(...scores)-Math.min(...scores))*state.rate*((reflected||tenhou)?2:1);
+ // On a return, the declarer alone pays. Otherwise highest non-winner(s) pay.
+ // Tied highest totals share the payment, with random 50-point remainders.
+ const maxLoserScore=Math.max(...scores.filter((_,i)=>i!==winner));
+ const payers=reflected?[index]:scores.map((score,i)=>i!==winner&&score===maxLoserScore?i:-1).filter(i=>i>=0);
+ state.status='done';state.phase='done';
+ state.result={scores,receivers:reflected?reflectors:[winner],hands:state.players.map(p=>p.hand.map(c=>({...c}))),declarerUid:state.players[index].uid,winner,winnerUid:state.players[winner].uid,payer:reflected?index:null,payers,amount,reflected,tenhou,round:state.round,acks:{}};
+ if(state.players.length===2&&state.bonusTwo===true&&state.bonusCards?.length===2){
+  const mode=bonusMode(state),hardMultiplier=state.rate*((reflected||tenhou)?2:1);
+  state.result.bonus={pending:true,loser:payers[0],mode,baseAmount:amount,multiplier:mode==='soft'?hardMultiplier/2:hardMultiplier,adjustment:0,adjustmentAmount:0,revealedCount:0,reveals:{},removed:{}};
+  return;
+ }
+ finalizeResult(amount);
+}
+// Only finalize after both extra cards have been revealed; host state is committed atomically.
+function finalizeResult(amount){
+ const r=state.result;
+ if(r.finalized)return;
+ const {payers,winner,scores,reflected,tenhou}=r;
+ const losses=splitLosses(amount,payers.length);
+ // All successful reflectors share the single payment; old saved rounds keep their original winner.
+ const receivers=Array.isArray(r.receivers)&&r.receivers.length?r.receivers:[winner];
+ const gains=splitLosses(losses.reduce((a,b)=>a+b,0),receivers.length);
+ const deltas=state.players.map(()=>0);
+ payers.forEach((playerIndex,i)=>{deltas[playerIndex]=-losses[i];});
+ receivers.forEach((playerIndex,i)=>{deltas[playerIndex]=gains[i];});
+ state.players.forEach((p,i)=>{p.score+=deltas[i];state.scoreBoard[p.uid]={name:p.name,score:p.score,departed:false};});
+ r.amount=amount;r.deltas=deltas;r.finalized=true;r.endsAt=Date.now()+10000;
+ // Append exactly one immutable round record before the atomic Firebase publish.
+ const historyRecord={round:state.round,playedAt:Date.now(),rate:state.rate,baseRate:state.baseRate,
+  kind:reflected?'reflect':tenhou?'tenhou':'yaniv',declarerUid:r.declarerUid,
+  winnerUid:state.players[winner].uid,receiverUids:receivers.map(i=>state.players[i].uid),amount,...(r.bonus?{bonus:structuredClone(r.bonus)}:{}),
+  participants:state.players.map((p,i)=>({uid:p.uid,name:p.name,handTotal:scores[i],delta:deltas[i],total:p.score,
+   paid:payers.includes(i)}))};
+ state.history=state.history||[];
+ if(!state.history.some(h=>h.round===state.round))state.history.push(historyRecord);
+}
+function bonusPriority(a,b){
+ return Number(a.card.r==='Joker')-Number(b.card.r==='Joker')||a.order-b.order;
+}
+function bonusCardAmount(points,b){
+ if(b.mode!=='soft')return points*b.multiplier;
+ return Math.sign(points)*Math.ceil(Math.abs(points)*b.multiplier/50)*50;
+}
+function bonusAdjustmentAmount(b){
+ // Hard-mode rounds saved by the old release have no adjustmentAmount.
+ return Number.isFinite(b.adjustmentAmount)?b.adjustmentAmount:b.adjustment*b.multiplier;
+}
+function revealBonus(user,a){
+ const r=state?.result,b=r?.bonus;
+ if(state?.status!=='done'||!b?.pending||a.round!==state.round||state.players[b.loser]?.uid!==user)throw Error('敗者のみ追加札を公開できます');
+ const slot=a.slot;
+ if(!Number.isInteger(slot)||slot<0||slot>=2||b.reveals?.[slot])throw Error('公開済み、または不正な追加札です');
+ const card=state.bonusCards?.[slot];
+ if(!card)throw Error('追加札がありません');
+ b.reveals=b.reveals||{};
+ b.reveals[slot]={card,order:b.revealedCount+1};
+ b.revealedCount++;
+ // Recompute from the original hand so matching ranks always take priority.
+ // A revealed Joker waits until both cards are public, never exposing a hidden rank.
+ b.removed={};b.adjustment=0;b.adjustmentAmount=0;
+ let calculationOrder=0;
+ const hand=r.hands[b.loser];
+ const entries=Object.entries(b.reveals).filter(([,x])=>x?.card).sort(([,x],[,y])=>bonusPriority(x,y));
+ for(const [key,entry] of entries){
+  const {card,order}=entry;
+  if(card.r==='Joker'&&b.revealedCount<2){
+   b.reveals[key]={card,order,waiting:true};
+   continue;
+  }
+  const left=hand.map((c,i)=>({c,i})).filter(({i})=>!b.removed[i]);
+  // Match all remaining cards of the selected rank, regardless of suit.
+  const highest=card.r==='Joker'&&left.length?Math.max(...left.map(x=>val(x.c))):null;
+  const matches=left.filter(x=>card.r==='Joker'?val(x.c)===highest:x.c.r===card.r);
+  const points=matches.length?-matches.reduce((total,x)=>total+val(x.c),0):val(card);
+  for(const x of matches)b.removed[x.i]=true;
+  const adjustmentAmount=bonusCardAmount(points,b);
+  b.adjustment+=points;b.adjustmentAmount+=adjustmentAmount;
+  b.reveals[key]={card,points,adjustmentAmount,order,calculationOrder:++calculationOrder,...(matches.length?{matchedIndex:matches[0].i,matchedCard:matches[0].c,matchedIndices:matches.map(x=>x.i),matchedCards:matches.map(x=>x.c)}:{})};
+ }
+ if(b.revealedCount===2){
+  b.pending=false;
+  finalizeResult(Math.max(0,b.baseAmount+bonusAdjustmentAmount(b)));
+ }
+}
+function action(user,a){
+if(a?.round!==undefined&&a.round!==state?.round)throw Error('前のゲームの操作です');
+if(a?.type==='bonus_reveal'){revealBonus(user,a);return;}
+if(a?.type==='exit_toggle'){
+ if(!state||!['playing','done'].includes(state.status)||!state.players.some(p=>p.uid===user))throw Error('退出予約できません');
+ state.exitPending=state.exitPending||{};
+ if(state.exitPending[user])delete state.exitPending[user];else state.exitPending[user]=true;
+ return;
+}
+if(a?.type==='result_ok'){
+ if(!state||state.status!=='done'||!state.result||state.result.bonus?.pending||a.round!==state.round)throw Error('結果確認の対象ではありません');
+ if(!state.players.some(p=>p.uid===user))throw Error('参加者ではありません');
+ if(!state.result.acks)state.result.acks={};
+ state.result.acks[user]=true;
+ return;
+}
+if(!state||state.status!=='playing')throw Error('対戦中ではありません');const i=state.players.findIndex(p=>p.uid===user);if(i<0||i!==state.turn)throw Error('自分のターンではありません');const p=state.players[i];if(a.type==='yaniv'){if(state.phase!=='discard'||sum(p.hand)>5)throw Error('ヤニブできません');settle(i);return;}
+if(a.type==='discard'){if(state.phase!=='discard')throw Error('今は捨てられません');const inds=a.indices;if(!Array.isArray(inds)||!inds.length||new Set(inds).size!==inds.length||inds.some(k=>!Number.isInteger(k)||k<0||k>=p.hand.length))throw Error('カード選択が不正です');const cards=inds.map(k=>p.hand[k]);if(!valid(cards))throw Error('この組み合わせは捨てられません');inds.sort((a,b)=>b-a).forEach(k=>p.hand.splice(k,1));state.oldFace=state.face;state.shown=cards;const non=cards.filter(c=>c.r!=='Joker');state.face=non.length?non.reduce((a,b)=>val(a)>val(b)?a:b):cards[0];state.discard.push(...cards);state.phase='draw';return;}
+if(a.type==='draw'){if(state.phase!=='draw')throw Error('先に捨ててください');let c;if(a.source==='face'){c=state.oldFace;if(!c)throw Error('場札を取れません');state.discard=state.discard.filter(x=>!sameCard(x,c));}else if(a.source==='deck'){if(!recycle())throw Error('山札がありません');c=state.deck.pop();}else throw Error('引く場所が不正です');p.hand.push(c);state.lastPickup={uid:user,source:a.source,...(a.source==='face'?{card:c}:{})};state.lastActions=state.lastActions||{};state.lastActions[user]=state.lastPickup;state.oldFace=null;state.phase='discard';state.turn=(i+1)%state.players.length;state.turnsCompleted=(state.turnsCompleted??0)+1;return;}
+throw Error('操作が不正です');}
+const key=c=>c.r==='Joker'?'JK':['S','H','D','C'][Number(c.id.split('-').pop())]+c.r;
+function fill(){if(!state)return;$('hands').value=state.players.map(p=>p.hand.map(key).join(' ')).join('\n');$('top').value=key(state.face);$('next').value=state.deck.length?key(state.deck.at(-1)):'';$('extras').value=(state.bonusCards||[]).map(key).join(' ');}
+function apply(){if(!allowed||!state||state.status!=='playing'||state.phase!=='discard')throw Error('手番開始時のみ指定できます');const pool=fresh(),parse=s=>s.trim().toUpperCase().split(/[ ,，]+/).filter(Boolean),take=k=>{const i=pool.findIndex(c=>key(c)===k);if(i<0)throw Error('カード重複または指定ミス：'+k);return pool.splice(i,1)[0];};let hands=$('hands').value.trim().split('\n').map(parse);if(hands.length!==state.players.length||hands.some(h=>!h.length||h.length>20))throw Error('全員の手札を1〜20枚で指定してください');const top=take($('top').value.trim().toUpperCase()),dealt=hands.map(h=>h.map(take)),next=parse($('next').value).map(take),extra=parse($('extras').value).map(take);if(extra.length!==(state.bonusTwo&&state.players.length===2?2:0))throw Error('追加精算札はONの2人対戦で2枚、それ以外は空欄です');if(!pool.length&&!next.length)throw Error('山札を残してください');state.players.forEach((p,i)=>p.hand=dealt[i]);state.face=top;state.shown=[top];state.discard=[top];state.oldFace=null;state.deck=[...pool,...next.reverse()];state.bonusCards=extra;if(state.turnsCompleted===0){state.rate=state.baseRate+(state.rateHigh&&val(top)>=10?50:0);}selected.clear();draw();notice('カードを設定しました');}
+function draw(){if(!state)return;const p=state.players[seat],turn=state.players[state.turn],active=state.status==='playing',mine=active&&seat===state.turn;
+ $('phase').textContent='第'+state.round+'ゲーム｜'+(active?turn.name+'の手番・'+(state.phase==='draw'?'取得':'捨てる／宣言'):'結果')+'｜レート '+state.rate;
+ $('table').innerHTML='<p>場札：'+label(state.face)+'　次の山札：'+(state.deck.length?label(state.deck.at(-1)):'なし')+'（残り'+state.deck.length+'枚）</p>'+state.players.map((x,i)=>'<p><b>'+x.name+'</b> '+x.hand.map(label).join(' ')+' ｜合計 '+sum(x.hand)+' ／ 累計 '+x.score+'pt</p>').join('');
+ $('seat').replaceChildren(...state.players.map((x,i)=>new Option(x.name,i)));$('seat').value=seat;
+ $('hand').replaceChildren(...p.hand.map((c,i)=>{const b=document.createElement('button');b.className='card suit-'+suit(c).name+(selected.has(i)?' chosen':'');b.textContent=label(c);b.disabled=!mine||state.phase!=='discard';b.onclick=()=>{selected.has(i)?selected.delete(i):selected.add(i);draw()};return b;}));
+ $('discard').disabled=!mine||state.phase!=='discard'||!selected.size;$('yaniv').disabled=!mine||state.phase!=='discard'||sum(p.hand)>5;$('drawDeck').disabled=!mine||state.phase!=='draw';$('drawFace').disabled=!mine||state.phase!=='draw'||!state.oldFace;$('apply').disabled=!active||state.phase!=='discard';
+ $('result').replaceChildren();$('nextRound').hidden=active||!!state.result?.bonus?.pending;
+ if(!active){const r=state.result,b=r.bonus;$('result').textContent=(r.reflected?'ヤニブ返し':r.tenhou?'天和':'ヤニブ')+'／ '+(r.finalized?r.amount+'pt':'追加札待ち')+' ／ '+(r.deltas||[]).map((n,i)=>state.players[i].name+': '+n+'pt').join(' / ');if(b?.pending){for(let i=0;i<2;i++){const button=document.createElement('button');button.textContent='追加札 '+(i+1)+(b.reveals?.[i]?'：'+label(b.reveals[i].card):'を公開');button.disabled=seat!==b.loser||!!b.reveals?.[i];button.onclick=()=>run({type:'bonus_reveal',slot:i});$('result').append(button);}}}
+}
+function run(a){if(!allowed||!state)return;try{action(state.players[seat].uid,{...a,round:state.round});selected.clear();draw();notice('テスト操作を実行しました');}catch(e){notice(e.message);}}
+function start(next=false){if(!allowed)return;const n=Number($('count').value),players=next?state.players.map(({uid,name})=>({uid,name})):Array.from({length:n},(_,i)=>({uid:'test'+i,name:'テスト'+(i+1)}));const old=state;state=initialGame(players,next?old.round+1:1,next?old.players.map(p=>p.score):null,next?old.result.winnerUid:players[0].uid, next?old.baseRate:Number($('rate').value),next?old.scoreBoard:null,next?rateOptions(old):{high:true,joker:true,includeTen:true,bonusMode:$('bonus').value,bonusTwo:$('bonus').value!=='off'});if(next)state.history=old.history;seat=state.turn;selected.clear();fill();draw();}
+$('start').onclick=()=>start();$('end').onclick=()=>location.href='./';$('nextRound').onclick=()=>start(true);$('seat').onchange=()=>{seat=Number($('seat').value);selected.clear();draw();};$('fill').onclick=fill;$('apply').onclick=()=>{try{apply()}catch(e){notice(e.message)}};$('discard').onclick=()=>run({type:'discard',indices:[...selected]});$('drawDeck').onclick=()=>run({type:'draw',source:'deck'});$('drawFace').onclick=()=>run({type:'draw',source:'face'});$('yaniv').onclick=()=>run({type:'yaniv'});
+mountAccount({canLogout:()=>true,onSignedOut:()=>location.reload(),onReady:async u=>{allowed=false;$('lab').hidden=true;if(u.isAnonymous){notice('登録済みの管理者アカウントでログインしてください');return;}try{const r=await fetch('https://dobon-online-2sw1.onrender.com/api/stats/dev-access',{headers:{Authorization:'Bearer '+await u.getIdToken(true)}});if(!r.ok||!(await r.json()).isAdmin){notice('管理者権限が必要です');return;}allowed=true;$('lab').hidden=false;notice('管理者認証済み。テスト結果は端末内のみで処理します。');start();}catch(e){notice('管理者認証を確認できません。再読み込みしてください。');}}});
+</script></body></html>
