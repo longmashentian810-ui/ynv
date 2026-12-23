@@ -17,7 +17,7 @@ export function mountAccount({onReady,onSignedOut=()=>{},canLogout=()=>true}){
   el('accountGuest').hidden=true;el('accountProfile').hidden=false;el('accountDisplay').textContent=user.isAnonymous?'ゲストで参加中':user.displayName+' さん';el('accountLogout').textContent=user.isAnonymous?'ログイン・登録に戻る':'ログアウト';el('accountPassword').value='';say('');
   if(notifiedUid!==user.uid){if(notifiedUid)onSignedOut();notifiedUid=user.uid;onReady(user);}initialized=true;
  }
- const errorMessage=e=>({'auth/invalid-credential':'メールアドレスまたはパスワードが違います。','auth/email-already-in-use':'既に登録されています。ログインしてください。','auth/weak-password':'パスワードを6文字以上にしてください。','auth/operation-not-allowed':'Firebaseでメール/パスワード認証を有効にしてください。','auth/too-many-requests':'しばらく待って再試行してください。','auth/network-request-failed':'通信エラーです。接続を確認してください。'}[e.code]||'認証処理に失敗しました。再試行してください。');
+ const errorMessage=e=>({'auth/user-disabled':'このアカウントは参加停止中です。管理者へお問い合わせください。','auth/invalid-credential':'メールアドレスまたはパスワードが違います。','auth/email-already-in-use':'既に登録されています。ログインしてください。','auth/weak-password':'パスワードを6文字以上にしてください。','auth/operation-not-allowed':'Firebaseでメール/パスワード認証を有効にしてください。','auth/too-many-requests':'しばらく待って再試行してください。','auth/network-request-failed':'通信エラーです。接続を確認してください。'}[e.code]||'認証処理に失敗しました。再試行してください。');
  el('accountToggle').onclick=()=>{setMode(mode==='login'?'register':'login');say('');};
  el('accountForm').onsubmit=async e=>{e.preventDefault();if(busy)return;setBusy(true);say('処理中…');try{
    const email=el('accountEmail').value.trim(), password=el('accountPassword').value, name=el('accountName').value.trim();
