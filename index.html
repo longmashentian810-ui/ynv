@@ -93,9 +93,10 @@ body.spectator-mode #game .card{cursor:default}
 #hostPassControls{margin:8px 0;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 #hostPassTarget{min-width:110px;max-width:65%;font-size:14px;padding:7px;border:1px solid #52525b;border-radius:7px;background:#272730;color:#fff}
 #hostClaim,#hostPass{background:#ffda53;color:#222}
+#lobbyNotice{padding:10px 12px;background:#ffffff12;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;color:#ffe392}#lobbyNotice.error{color:#ffb5b5}
 </style>
 </head><body><div id="luckyCutin" class="lucky-cutin hidden" aria-live="polite"><div class="cutin-core"><div class="cutin-glow"></div><div id="luckyCard" class="cutin-card"></div><div id="luckyMessage" class="cutin-text"></div></div></div><div id="yanivCutin" class="yaniv-cutin hidden" aria-live="assertive"></div><div id="rateAnnouncement" class="hidden" role="status" aria-live="polite"></div><main><h1>ヤニブオンライン</h1><section id="accountPanel"></section><div id="connection" class="panel status">Firebaseへ接続中…</div>
-<div class="turn-notify-settings"><button id="turnNotifyToggle" type="button">手番通知：ON</button><button id="turnNotifyTest" type="button">通知テスト</button><small id="turnNotifyHint"></small></div><section id="lobby" class="panel hidden"><h2>ルーム作成・参加</h2><div>名前 <input id="playerName" readonly maxlength="18" placeholder="プレイヤー名" value="プレイヤー"></div><div class="rate-panel"><label for="baseRate">ルーム作成時の基本レート</label><select id="baseRate"><option value="50">50（標準）</option><option value="100">100</option><option value="150">150</option><option value="200">200</option><option value="250">250</option><option value="300">300</option></select></div><details class="rate-options" open><summary>ルーム詳細設定</summary><label><input type="checkbox" id="rateHigh" checked>10・J・Q・Kでレートアップ（＋50）</label><label><input type="checkbox" id="rateJoker" checked>ジョーカーでレートアップ（＋50）</label><small>初期場札のみ対象。ジョーカーは設定に関係なく配り直します。</small><label for="bonusMode">2人対戦専用：裏向き2枚の追加精算</label><select id="bonusMode"><option value="off">OFF（通常ルール）</option><option value="hard">ハード（従来の精算）</option><option value="soft">ソフト（追加精算のみ半レート）</option></select><small>一致した数字は全枚消去・減点、非一致で加点。数字札優先、ジョーカーは残りの最高数字を消去。ソフトは追加札1枚ごとに精算額を50点単位に切り上げ、返し・天和の追加精算は通常レート。3人以上では無効です。</small></details><div class="row"><button id="create">ルーム作成</button><input id="roomCode" placeholder="6桁の数字" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button id="join">参加</button><button id="spectate" type="button">観戦</button></div><p class="muted">2〜6人で対戦できます。観戦者は対戦人数に含まれません。</p></section>
+<div class="turn-notify-settings"><button id="turnNotifyToggle" type="button">手番通知：ON</button><button id="turnNotifyTest" type="button">通知テスト</button><small id="turnNotifyHint"></small></div><section id="lobby" class="panel hidden"><h2>ルーム作成・参加</h2><div>名前 <input id="playerName" readonly maxlength="18" placeholder="プレイヤー名" value="プレイヤー"></div><div class="rate-panel"><label for="baseRate">ルーム作成時の基本レート</label><select id="baseRate"><option value="50">50（標準）</option><option value="100">100</option><option value="150">150</option><option value="200">200</option><option value="250">250</option><option value="300">300</option></select></div><details class="rate-options" open><summary>ルーム詳細設定</summary><label><input type="checkbox" id="rateHigh" checked>10・J・Q・Kでレートアップ（＋50）</label><label><input type="checkbox" id="rateJoker" checked>ジョーカーでレートアップ（＋50）</label><small>初期場札のみ対象。ジョーカーは設定に関係なく配り直します。</small><label for="bonusMode">2人対戦専用：裏向き2枚の追加精算</label><select id="bonusMode"><option value="off">OFF（通常ルール）</option><option value="hard">ハード（従来の精算）</option><option value="soft">ソフト（追加精算のみ半レート）</option></select><small>一致した数字は全枚消去・減点、非一致で加点。数字札優先、ジョーカーは残りの最高数字を消去。ソフトは追加札1枚ごとに精算額を50点単位に切り上げ、返し・天和の追加精算は通常レート。3人以上では無効です。</small></details><div class="row"><button id="create" type="button">ルーム作成</button><input id="roomCode" placeholder="6桁の数字" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button id="join" type="button">参加</button><button id="spectate" type="button">観戦</button></div><p id="lobbyNotice" class="lobby-notice" role="status" aria-live="polite">ルームを作成するか、6桁の番号を入力してください。</p><p class="muted">2〜6人で対戦できます。観戦者は対戦人数に含まれません。<br><small>更新：12/24 ルーム接続修正</small></p></section>
 <div id="spectatorBar" class="panel hidden"><div><strong>観戦モード</strong> ｜ <span id="spectatorRoom"></span><br><small>手札は非公開・操作不可</small><small id="spectatorJoinHint"></small></div><div class="spectator-buttons"><button id="spectatorJoin" type="button">次のゲームから参加</button><button id="spectatorExit" type="button">観戦終了</button></div></div><section id="waiting" class="panel hidden"><h2>ルーム <span id="roomLabel"></span></h2><div id="lobbyRate" class="warn-rate"></div><div id="lobbyHostState" class="host-state" role="status"></div><div id="memberList"></div><div class="share-area"><div>友達を招待</div><div class="share-code" id="inviteCode"></div><div class="row"><button id="shareRoom" type="button">📤 LINEなどで共有</button><button id="copyInvite" type="button">招待文をコピー</button><button id="copyPasskey" type="button">パスキーのみコピー</button></div><p class="share-tip">共有できない場合は招待文をコピーしてLINEなどに貼り付けてください。</p></div><button id="startGame" class="player-only">対戦開始（ホストのみ）</button><button id="leaveRoom" class="player-only">退出する</button><p class="muted player-only">通信が切れても同じ端末・ブラウザで復帰できます。ホスト不在時は約20秒で参加者に自動引き継ぎします。</p></section>
 <section id="game" class="hidden"><div class="panel"><div id="roundText"></div><div id="gameHostState" class="host-state" role="status"></div><div id="turnAlert" class="hidden" role="status" aria-live="polite">あなたの番！</div><div class="players" id="players"></div><div class="row"><button id="escapeRoom" class="hidden" type="button">通信待ちを終了して退出</button><button id="reserveExit" class="exit-toggle player-only" type="button">このゲーム終了後に退出：OFF</button></div><div class="info" id="lastPickup">直前の行動：まだありません</div><details class="scoreboard"><summary>部屋の累積得点（退出者含む）</summary><div id="scoreBoard"></div></details></div>
 <div class="panel"><div class="row"><div><strong>山札</strong><div class="card back" id="deckCard">🂠</div><small id="deckCount"></small><small id="deckPickupHint" class="pickup-tag hidden">取得可能</small></div><div><strong>場札</strong><div id="faceCards" class="cards"></div></div><div id="bonusTable" class="hidden"><strong id="bonusTableTitle">追加精算札</strong><div class="bonus-backs"><div class="card back" aria-label="裏向きの追加札1">🂠</div><div class="card back" aria-label="裏向きの追加札2">🂠</div></div></div></div><div class="row player-only"><button id="drawDeck">山札から引く</button><button id="drawFace">捨てる前の場札を取る</button></div></div>
@@ -106,7 +107,7 @@ body.spectator-mode #game .card{cursor:default}
 import {accountAuth,mountAccount} from './account.js';
 import {getDatabase,ref,get,set,update,onValue,onChildAdded,push,remove,runTransaction,onDisconnect,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
 const app=accountAuth.app,auth=accountAuth,db=getDatabase(app);
-const $=x=>document.getElementById(x);const show=(id,yes)=>$(id).classList.toggle('hidden',!yes);const notice=x=>{$('notice').textContent=x};const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const $=x=>document.getElementById(x);const show=(id,yes)=>$(id).classList.toggle('hidden',!yes);const notice=x=>{$('notice').textContent=x;const n=$('lobbyNotice');if(n){n.textContent=x;n.classList.toggle('error',/失敗|できません|拒否|不正|存在しません/.test(x));}};const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const val=c=>c.r==='Joker'?0:c.r==='A'?1:c.r==='J'?11:c.r==='Q'?12:c.r==='K'?13:Number(c.r),label=c=>c.r==='Joker'?'🃏':c.r+suit(c).symbol;
 const suits=[{symbol:'♠',name:'spade'},{symbol:'♥',name:'heart'},{symbol:'♦',name:'diamond'},{symbol:'♣',name:'club'}];
 function suit(c){return c.r==='Joker'?{symbol:'',name:'joker'}:suits[Number(String(c.id).split('-').pop())]||{symbol:'',name:'spade'};}
@@ -132,6 +133,34 @@ const MAX_PLAYERS=6;
 const playerColors=['#ff9696','#83c7ff','#ffe381','#c8a9ff','#a5e6ac','#ffb776'];
 let sortDescending=false,resultRound=null,startingNext=false,startingGame=false,actionStops=[];
 let spectating=false,spectatorJoining=false,playerJoining=false,joinReserved=false,joinRequestBusy=false,joinRequestSeen=false,admittingPlayer=false;
+let lobbyIntent=0;
+const roomStorage={
+ getItem(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+ setItem(k,v){try{localStorage.setItem(k,v);}catch(e){}},
+ removeItem(k){try{localStorage.removeItem(k);}catch(e){}}
+};
+function lobbyButtons(busy,create=false){
+ for(const id of ['create','join','spectate'])$(id).disabled=busy;
+ $('create').textContent=busy&&create?'作成中…':'ルーム作成';
+ $('join').textContent=busy&&!create?'接続中…':'参加';
+}
+async function readLobby(r){
+ let timer;try{return await Promise.race([get(r),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Firebaseの応答がありません。通信状況を確認してください。')),10000);})]);}finally{clearTimeout(timer);}
+}
+function waitForLobbyConnection(){
+ return new Promise((resolve,reject)=>{
+  let stop=null,settled=false;
+  const finish=(err)=>{if(settled)return;settled=true;clearTimeout(timer);if(stop)stop();err?reject(err):resolve();};
+  const timer=setTimeout(()=>finish(Error('Firebaseに接続できません。Wi-Fiやモバイル通信を確認して再試行してください。')),10000);
+  try{stop=onValue(ref(db,'.info/connected'),snap=>{if(snap.val()===true)finish();},finish);if(settled)stop();}catch(e){finish(e);}
+ });
+}
+function lobbyError(e,stage){
+ const message=String(e?.message||e),code=String(e?.code||'');
+ if(/permission.denied/i.test(code+' '+message))return '接続できません（'+stage+'）：Firebaseのアクセス権限が拒否されました。ログイン状態とRealtime Databaseのルールを確認してください。';
+ return '接続できません（'+stage+'）：'+message;
+}
+
 let lastRoundRetry=0;const watchedActionUids=new Map();
 let publishedSnapshot=null,leaseBusy=false,hostRetryAt=0;
 let cutinTimer=null,yanivCutinTimer=null,handInitialized=false,previousHandCount=null,shownResultEffectKey="";let leftRoomView=false;
@@ -139,7 +168,7 @@ let cutinTimer=null,yanivCutinTimer=null,handInitialized=false,previousHandCount
 // Notify once per turn, not on heartbeat, hand updates or discard/draw phase changes.
 let lastNotifiedTurn='', turnAudio=null;
 let turnNotifyEnabled=true;
-try{turnNotifyEnabled=localStorage.getItem('yanibu-turn-notify')!=='off';}catch(e){}
+try{turnNotifyEnabled=roomStorage.getItem('yanibu-turn-notify')!=='off';}catch(e){}
 function updateTurnNotifySettings(){
  $('turnNotifyToggle').textContent='手番通知：'+(turnNotifyEnabled?'ON':'OFF');
  $('turnNotifyToggle').setAttribute('aria-pressed',String(turnNotifyEnabled));
@@ -160,7 +189,7 @@ function updateTurnNotification(s){
  lastNotifiedTurn=key;
  if(turnNotifyEnabled)emitTurnNotification();
 }
-$('turnNotifyToggle').onclick=()=>{turnNotifyEnabled=!turnNotifyEnabled;try{localStorage.setItem('yanibu-turn-notify',turnNotifyEnabled?'on':'off');}catch(e){}updateTurnNotifySettings();};
+$('turnNotifyToggle').onclick=()=>{turnNotifyEnabled=!turnNotifyEnabled;try{roomStorage.setItem('yanibu-turn-notify',turnNotifyEnabled?'on':'off');}catch(e){}updateTurnNotifySettings();};
 $('turnNotifyTest').onclick=async()=>{unlockTurnAudio();try{if(turnAudio&&turnAudio.state!=='running')await turnAudio.resume();}catch(e){}const result=emitTurnNotification();notice(result==='vibration'?'バイブ通知をテストしました（端末設定により振動しない場合があります）。':result==='sound'?'通知音をテストしました。':'通知音・バイブを利用できません。画面表示でお知らせします。');};
 updateTurnNotifySettings();
 document.addEventListener('visibilitychange',()=>updateTurnNotification(publicState));
@@ -325,7 +354,7 @@ function expiryReason(p,now=serverNow()){
  return null;
 }
 function showExpired(p){
- roomExpired=true;if(!spectating||localStorage.getItem(ROOM_KEY)===room)localStorage.removeItem(ROOM_KEY);stopHosting();host=false;hostToken=null;
+ roomExpired=true;if(!spectating||roomStorage.getItem(ROOM_KEY)===room)roomStorage.removeItem(ROOM_KEY);stopHosting();host=false;hostToken=null;
  publicState={...p,status:'closed'};leftRoomView=true;show('lobby',false);render();updateRecoveryStatus();
  $('finishedMessage').textContent='長時間放置された部屋を終了しました。未決着のゲームは無効です。確定済みの得点・履歴は下に残っています。';
  const code=room;
@@ -712,15 +741,42 @@ const winnerText=receivers.length>1?`返し成立：${receivers.length}人｜合
 let html=`<div class="result-title">${r.reflected?'ヤニブ返し！':r.tenhou?'天和成立！':'ヤニブ成立！'}</div><p class="result-summary">${winnerText}｜レート ${s.rate}｜次の先手：${esc(s.players[r.winner]?.name||'?')}</p><div class="result-players${s.players.length===MAX_PLAYERS?' six-players':''}" style="--n:${s.players.length}">`;
 s.players.forEach((p,i)=>{const diff=r.deltas?.[i]??((i===r.winner?r.amount:0)-(i===r.payer?r.amount:0));const win=receivers.includes(i),loss=(r.payers||[]).includes(i)||diff<0;const cards=r.hands?.[i];html+=`<div class="result-person ${win?'win':loss?'loss':''}"><div class="result-person-top"><span class="result-role">${win?(r.reflected?'返し成功':'勝者'):loss?'支払':'増減なし'}</span><span class="result-person-name">${esc(p.name)}${p.uid===uid?'（自分）':''}${p.uid===r.declarerUid?'・宣言':''}</span><span class="result-delta">${r.bonus?.pending?'未確定':signed(diff)+'点'}</span></div><div class="result-person-bottom"><div class="result-hand">${Array.isArray(cards)?cards.map((c,j)=>`<span class="result-card suit-${suit(c).name}${i===r.bonus?.loser&&r.bonus.removed?.[j]?' cancelled':''}">${cardMarkup(c)}</span>`).join(''):'<small>手札記録なし</small>'}</div><div class="result-total">合計 <strong>${r.scores[i]}</strong><br>累計 ${signed(p.score)}</div></div></div>`;});$('resultText').innerHTML=html+'</div>'+bonusResultMarkup(s,r);const ack=Boolean(r.acks?.[uid]),pending=Boolean(r.bonus?.pending);$('resultOk').disabled=spectating||ack||pending;$('resultOk').textContent=pending?'追加札の公開待ち':ack?'確認済み ✓（他の人を待機中）':'次のゲームへ';$('resultFooterHint').textContent=spectating?(joinReserved?'参加予約中：空き次第次のゲームから参加します':'観戦中：プレイヤーの確認後に次のゲームへ'):pending?'2枚の公開後に得点確定・次のゲームへ':'全員確認で即開始／未確認でも10秒後に開始';updateCountdown();}
 }
-async function joinRoom(code,create=false,resume=false){if(!uid||!auth.currentUser){notice("ログインまたはゲスト接続してください");return;}if(spectatorJoining||spectating||playerJoining)return;playerJoining=true;try{roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;room=String(code).trim();if(!/^[0-9]{6}$/.test(room)){notice('ルーム番号は数字6桁で入力してください');return;}const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';if(auth.currentUser.isAnonymous)localStorage.setItem('yanibu-guest-name',name);try{if(create){const baseRate=Number($('baseRate').value);if(![50,100,150,200,250,300].includes(baseRate))throw Error('レートが不正です');const existed=await get(path('public'));if(existed.exists())throw Error('このルームコードは使用済みです');await set(path('public'),{hostUid:uid,hostToken:instanceToken(),leaseUntil:serverNow()+LEASE_MS,status:'lobby',baseRate,rateHigh:$('rateHigh').checked,rateJoker:$('rateJoker').checked,rateIncludeTen:true,bonusTwo:$('bonusMode').value!=='off',bonusMode:$('bonusMode').value,scoreBoard:{},exitPending:{},players:[],handCounts:[],updatedAt:serverTimestamp()});}
-const roomSnap=await get(path('public'));if(!roomSnap.exists()){if(resume){resetRoomUI('前回の部屋は存在しません。');return;}throw Error('ルームが存在しません');}
-const p=roomSnap.val();const expired=await get(path('expiration'));
-if(expired.exists()||p.status==='closed'||expiryReason(p)){
- if(!expired.exists()&&p.status!=='closed'){try{await set(path('expiration'),{at:serverTimestamp()});}catch(e){const check=await get(path('expiration'));if(!check.exists())throw Error('部屋の終了を確認できません。自動復帰を解除して再試行してください');}}
- if(resume){showExpired(p);}else{resetRoomUI('この部屋は終了しています。新しい部屋を作成してください。');}return;
-}
-if(resume&&p.status!=='lobby'&&!p.players?.some(x=>x.uid===uid)){resetRoomUI('前回の部屋からは退出済みです。');return;}
-if(roomSnap.val().status!=='lobby'&&!resume)throw Error('対戦開始後の新規参加はできません');if(resume&&!((await get(path('members/'+uid))).exists()))throw Error('以前の参加記録が見つかりません');if(!create&&!resume){const rate=Number(roomSnap.val().baseRate||50);if((rate!==50||p.bonusTwo===true)&&!confirm(`${rate!==50?'注意：この部屋は標準レート50ではなく【'+rate+'】です。':'基本レート：50'}\n\nルーム設定：${rateDescription(p)}\nこの設定で参加しますか？`)){notice('参加をキャンセルしました');room=null;return;}}const ms=await get(path('members'));if(!ms.hasChild(uid)&&ms.size>=MAX_PLAYERS)throw Error('ルームは'+MAX_PLAYERS+'人までです');if(!resume)await set(path('members/'+uid),{name,joinedAt:Date.now()});host=roomSnap.val().hostUid===uid;hostToken=host?roomSnap.val().hostToken||null:null;leftRoomView=false;localStorage.setItem(ROOM_KEY,room);await startRoomConnection();show('lobby',false);show('waiting',true);notice('接続しました。ルームコードを共有してください。');listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];watchedActionUids.clear();actionSeen.clear();state=null;publishedSnapshot=null;hostStarting=false;hostRetryAt=0;lastHostCheck=0;lastLeaseRenew=0;processing=false;handInitialized=false;handFingerprint='';ownHand=[];
+async function joinRoom(code,create=false,resume=false){
+ if(!uid||!auth.currentUser){notice('ログインまたはゲスト接続してください');return;}
+ if(spectatorJoining||spectating||playerJoining){notice('接続処理中です。完了までお待ちください。');return;}
+ const requested=String(code).trim();
+ if(!/^[0-9]{6}$/.test(requested)){notice('ルーム番号は数字6桁で入力してください');return;}
+ playerJoining=true;lobbyButtons(true,create);
+ let stage='通信確認',created=false;
+ const slow=setTimeout(()=>notice('Firebaseの応答を待っています（'+stage+'）。通信を確認し、完了までお待ちください。'),11000);
+ try{
+  notice(create?'ルームを作成しています…':'ルームに接続しています…');
+  await waitForLobbyConnection();
+  roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;room=requested;
+  const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';
+  if(auth.currentUser.isAnonymous)roomStorage.setItem('yanibu-guest-name',name);
+  if(create){
+   const baseRate=Number($('baseRate').value);
+   if(![50,100,150,200,250,300].includes(baseRate))throw Error('レートが不正です');
+   stage='ルーム番号の確認';const existed=await readLobby(path('public'));if(existed.exists())throw Error('このルームコードは使用済みです。もう一度作成してください。');
+   stage='ルームの登録';await set(path('public'),{hostUid:uid,hostToken:instanceToken(),leaseUntil:serverNow()+LEASE_MS,status:'lobby',baseRate,rateHigh:$('rateHigh').checked,rateJoker:$('rateJoker').checked,rateIncludeTen:true,bonusTwo:$('bonusMode').value!=='off',bonusMode:$('bonusMode').value,scoreBoard:{},exitPending:{},players:[],handCounts:[],updatedAt:serverTimestamp()});
+   created=true;$('roomCode').value=requested;
+  }
+  stage='ルーム情報の取得';const roomSnap=await readLobby(path('public'));if(!roomSnap.exists()){if(resume){resetRoomUI('前回の部屋は存在しません。');return;}throw Error('ルームが存在しません');}
+  const p=roomSnap.val();const expired=await readLobby(path('expiration'));
+  if(expired.exists()||p.status==='closed'||expiryReason(p)){
+   if(!expired.exists()&&p.status!=='closed'){try{await set(path('expiration'),{at:serverTimestamp()});}catch(e){const check=await readLobby(path('expiration'));if(!check.exists())throw Error('部屋の終了を確認できません。自動復帰を解除して再試行してください');}}
+   if(resume){showExpired(p);}else{resetRoomUI('この部屋は終了しています。新しい部屋を作成してください。');}return;
+  }
+  if(resume&&p.status!=='lobby'&&!p.players?.some(x=>x.uid===uid)){resetRoomUI('前回の部屋からは退出済みです。');return;}
+  if(p.status!=='lobby'&&!resume)throw Error('対戦開始後の新規参加はできません');
+  stage='参加者の確認';
+  if(resume&&!(await readLobby(path('members/'+uid))).exists())throw Error('以前の参加記録が見つかりません');
+  if(!create&&!resume){const rate=Number(p.baseRate||50);if((rate!==50||p.bonusTwo===true)&&!confirm(`${rate!==50?'注意：この部屋は標準レート50ではなく【'+rate+'】です。':'基本レート：50'}\n\nルーム設定：${rateDescription(p)}\nこの設定で参加しますか？`)){notice('参加をキャンセルしました');room=null;return;}}
+  const ms=await readLobby(path('members'));if(!ms.hasChild(uid)&&ms.size>=MAX_PLAYERS)throw Error('ルームは'+MAX_PLAYERS+'人までです');
+  if(!resume){stage='参加者の登録';await set(path('members/'+uid),{name,joinedAt:Date.now()});}
+  stage='同期開始';host=p.hostUid===uid;hostToken=host?p.hostToken||null:null;leftRoomView=false;roomStorage.setItem(ROOM_KEY,room);
+  await startRoomConnection();show('lobby',false);show('waiting',true);notice('接続しました。ルームコードを共有してください。');listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];watchedActionUids.clear();actionSeen.clear();state=null;publishedSnapshot=null;hostStarting=false;hostRetryAt=0;lastHostCheck=0;lastLeaseRenew=0;processing=false;handInitialized=false;handFingerprint='';ownHand=[];
 listenerStops.push(onValue(path('public'),snap=>{
  const prev=publicState;if(roomExpired)return;publicState=snap.val();if(!publicState){resetRoomUI('部屋が終了しました');return;}if(expiryReason(publicState)){checkExpiry();return;}
  const newHost=publicState?.hostUid===uid&&Boolean(publicState?.hostToken);
@@ -754,8 +810,12 @@ listenerStops.push(onValue(path('public'),snap=>{
  handInitialized=true;
  render();
 }));
-if(create)await shareInvite(true);if(resume)notice('前回のルームに復帰しました。');
-}catch(e){notice('接続できません: '+e.message);room=null;}}finally{playerJoining=false;}}
+if(create)void shareInvite(true).catch(()=>notice('ルームを作成しました。「LINEなどで共有」を押して友達を招待してください。'));if(resume)notice('前回のルームに復帰しました。');
+ }catch(e){
+  const msg=lobbyError(e,stage)+(created?'　作成済みの番号を入力欄に残しました。「参加」で再試行できます。':'');
+  room=null;notice(msg);
+ }finally{clearTimeout(slow);playerJoining=false;lobbyButtons(false);}
+}
 async function joinSpectator(codeValue){
  if(spectatorJoining||playerJoining)return;
  const code=String(codeValue||'').trim();
@@ -791,7 +851,7 @@ async function joinSpectator(codeValue){
   listenerStops.push(onValue(ref(db,'rooms/'+code+'/expiration'),snap=>{if(spectating&&room===code&&snap.exists()&&!roomExpired)showExpired(publicState);}));
   listenerStops.push(onValue(ref(db,'rooms/'+code+'/joinRequests/'+uid),snap=>{
    if(!spectating||room!==code||roomExpired)return;
-   joinReserved=snap.exists();if(joinReserved){joinRequestSeen=true;localStorage.setItem(ROOM_KEY,code);}
+   joinReserved=snap.exists();if(joinReserved){joinRequestSeen=true;roomStorage.setItem(ROOM_KEY,code);}
    updateJoinReservationUI();
   },()=>{/* Older database rules do not support reservations yet. */}));
   await startRoomConnection();
@@ -814,7 +874,7 @@ async function activateAdmittedPlayer(){
  if(admittingPlayer||!spectating||spectatorJoining||!room||!publicState?.players?.some(p=>p.uid===uid))return;
  admittingPlayer=true;
  const code=room;
- localStorage.setItem(ROOM_KEY,code);
+ roomStorage.setItem(ROOM_KEY,code);
  // Host has already atomically registered this member and dealt the hand.
  // Don't delete the request or remove presence during the switch.
  listenerStops.forEach(f=>f());listenerStops=[];
@@ -825,7 +885,7 @@ async function activateAdmittedPlayer(){
  try{
   await joinRoom(code,false,true);
   if(room===code&&!spectating){notice('次のゲームから参加しました。');}
-  else{resetRoomUI('参加が確定しました。再接続ボタンから復帰してください。');localStorage.setItem(ROOM_KEY,code);}
+  else{resetRoomUI('参加が確定しました。再接続ボタンから復帰してください。');roomStorage.setItem(ROOM_KEY,code);}
  }finally{admittingPlayer=false;}
 }
 async function toggleJoinReservation(){
@@ -846,18 +906,18 @@ async function toggleJoinReservation(){
    const latest=await get(ref(db,'rooms/'+code+'/public'));
    if(!spectating||room!==code)return;
    if(latest.val()?.players?.some(p=>p.uid===uid)){publicState=latest.val();await activateAdmittedPlayer();return;}
-   if(localStorage.getItem(ROOM_KEY)===code)localStorage.removeItem(ROOM_KEY);
+   if(roomStorage.getItem(ROOM_KEY)===code)roomStorage.removeItem(ROOM_KEY);
    notice('参加予約を取り消しました。観戦を続けられます。');
   }else{
    const rate=Number(s.baseRate||50);
    if((rate!==50||bonusMode(s)!=='off')&&!confirm(`基本レート：${rate}点
 ${rateDescription(s)}
 次のゲームから参加を予約しますか？`))return;
-   const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';if(auth.currentUser?.isAnonymous)localStorage.setItem('yanibu-guest-name',name);
+   const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';if(auth.currentUser?.isAnonymous)roomStorage.setItem('yanibu-guest-name',name);
    await onDisconnect(requestRef).remove();
    await set(requestRef,{name,requestedAt:serverTimestamp()});
    if(!spectating||room!==code)return;
-   joinRequestSeen=true;joinReserved=true;localStorage.setItem(ROOM_KEY,code);
+   joinRequestSeen=true;joinReserved=true;roomStorage.setItem(ROOM_KEY,code);
    notice('参加予約を受け付けました。空きがあれば次のゲームから自動参加します。');
   }
  }catch(e){if(spectating&&room===code)notice('参加予約を処理できません：'+e.message+'（最新版のFirebaseルールを確認してください）');}
@@ -865,7 +925,7 @@ ${rateDescription(s)}
 }
 async function leaveSpectator(showMessage=true){
  if(!spectating||admittingPlayer||joinRequestBusy)return;
- if(roomExpired||publicState?.status==='closed'){if(localStorage.getItem(ROOM_KEY)===room)localStorage.removeItem(ROOM_KEY);resetRoomUI('観戦を終了しました');return;}
+ if(roomExpired||publicState?.status==='closed'){if(roomStorage.getItem(ROOM_KEY)===room)roomStorage.removeItem(ROOM_KEY);resetRoomUI('観戦を終了しました');return;}
  const code=room;
  joinRequestBusy=true;updateJoinReservationUI();
  try{
@@ -877,7 +937,7 @@ async function leaveSpectator(showMessage=true){
     const latest=await get(ref(db,'rooms/'+code+'/public'));
     if(!spectating||room!==code)return;
     if(latest.val()?.players?.some(p=>p.uid===uid)){publicState=latest.val();await activateAdmittedPlayer();return;}
-    if(localStorage.getItem(ROOM_KEY)===code)localStorage.removeItem(ROOM_KEY);
+    if(roomStorage.getItem(ROOM_KEY)===code)roomStorage.removeItem(ROOM_KEY);
    }
    // Offline: onDisconnect removes pending reservations. Retain recovery key
    // in case the server already admitted the user before the disconnect.
@@ -886,11 +946,12 @@ async function leaveSpectator(showMessage=true){
  }catch(e){notice('観戦を終了できません：'+e.message+'。通信を確認して再試行してください。');}
  finally{joinRequestBusy=false;updateJoinReservationUI();}
 }
-$('spectate').onclick=()=>joinSpectator($('roomCode').value);
+$('spectate').onclick=()=>{lobbyIntent++;void joinSpectator($('roomCode').value);};
 $('spectatorJoin').onclick=$('spectatorResultJoin').onclick=toggleJoinReservation;
 $('spectatorExit').onclick=$('spectatorResultExit').onclick=()=>leaveSpectator();
 function code(){const n=new Uint32Array(1);crypto.getRandomValues(n);return String(n[0]%1000000).padStart(6,'0')}
-$('create').onclick=()=>joinRoom(code(),true);$('join').onclick=()=>joinRoom($('roomCode').value,false);
+$('create').onclick=()=>{lobbyIntent++;try{void joinRoom(code(),true);}catch(e){notice(lobbyError(e,'ルーム番号の生成'));}};
+$('join').onclick=()=>{lobbyIntent++;void joinRoom($('roomCode').value,false);};
 $('startGame').onclick=async()=>{if(startingGame||publicState?.status!=='lobby')return;startingGame=true;try{if(roomExpired||expiryReason(publicState))throw Error('この部屋は終了しています');if(!host)throw Error('ホストだけが開始できます');const players=Object.entries(members).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>MAX_PLAYERS)throw Error('2〜6人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}const firstStarterUid=players[Math.floor(Math.random()*players.length)].uid;state=initialGame(players,1,null,firstStarterUid,Number(publicState?.baseRate||50),null,rateOptions(publicState));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}finally{startingGame=false;drain();}};
 async function sendAction(a){if(spectating||roomExpired||expiryReason(publicState)||!room||!publicState)return;try{await push(path('actions/'+uid),{...a,round:a.round??publicState.round});}catch(e){notice('操作送信に失敗: '+e.message)}}
 $('discard').onclick=()=>{const indices=[...selected];const cards=indices.map(i=>ownHand[i]);if(!valid(cards)){notice('捨てる組み合わせが不正です');return}sendAction({type:'discard',indices});selected.clear()};$('drawDeck').onclick=()=>sendAction({type:'draw',source:'deck'});$('drawFace').onclick=()=>sendAction({type:'draw',source:'face'});$('yaniv').onclick=()=>sendAction({type:'yaniv'});
@@ -1015,7 +1076,7 @@ function showYanivCutin(reflected,tenhou=false){
 }
 
 $('backLobby').onclick=()=>{if(spectating){leaveSpectator();return;}resetRoomUI('部屋の画面を閉じました');};
-function resetRoomUI(message){const wasSpectating=spectating;spectating=false;joinReserved=false;joinRequestSeen=false;joinRequestBusy=false;show('spectatorResultJoin',false);document.body.classList.remove('spectator-mode');show('spectatorBar',false);show('spectatorResultExit',false);roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;show('ledgerPanel',false);show('escapeRoom',false);document.body.classList.remove("result-mode","compact-playing");rateEffectKey="";if(rateTimer)clearTimeout(rateTimer);show("rateAnnouncement",false);if(!wasSpectating)localStorage.removeItem(ROOM_KEY);if(room&&!wasSpectating){onDisconnect(path('presence/'+uid)).cancel().catch(()=>{});remove(path('presence/'+uid)).catch(()=>{});}if(presenceStop){presenceStop();presenceStop=null;}hostToken=null;stopHosting();listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];room=null;host=false;publicState=null;hostRetryAt=0;lastHostCheck=0;lastLeaseRenew=0;updateRecoveryStatus();lastNotifiedTurn="";updateTurnNotification(null);state=null;members={};ownHand=[];handFingerprint='';handInitialized=false;previousHandCount=null;shownResultEffectKey='';leftRoomView=false;if(cutinTimer)clearTimeout(cutinTimer);cutinTimer=null;if(yanivCutinTimer)clearTimeout(yanivCutinTimer);yanivCutinTimer=null;show('luckyCutin',false);show('yanivCutin',false);show('waiting',false);show('game',false);show('roomFinished',false);show('lobby',true);notice(message);}
+function resetRoomUI(message){const wasSpectating=spectating;spectating=false;joinReserved=false;joinRequestSeen=false;joinRequestBusy=false;show('spectatorResultJoin',false);document.body.classList.remove('spectator-mode');show('spectatorBar',false);show('spectatorResultExit',false);roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;show('ledgerPanel',false);show('escapeRoom',false);document.body.classList.remove("result-mode","compact-playing");rateEffectKey="";if(rateTimer)clearTimeout(rateTimer);show("rateAnnouncement",false);if(!wasSpectating)roomStorage.removeItem(ROOM_KEY);if(room&&!wasSpectating){onDisconnect(path('presence/'+uid)).cancel().catch(()=>{});remove(path('presence/'+uid)).catch(()=>{});}if(presenceStop){presenceStop();presenceStop=null;}hostToken=null;stopHosting();listenerStops.forEach(f=>f());listenerStops=[];actionStops.forEach(f=>f());actionStops=[];room=null;host=false;publicState=null;hostRetryAt=0;lastHostCheck=0;lastLeaseRenew=0;updateRecoveryStatus();lastNotifiedTurn="";updateTurnNotification(null);state=null;members={};ownHand=[];handFingerprint='';handInitialized=false;previousHandCount=null;shownResultEffectKey='';leftRoomView=false;if(cutinTimer)clearTimeout(cutinTimer);cutinTimer=null;if(yanivCutinTimer)clearTimeout(yanivCutinTimer);yanivCutinTimer=null;show('luckyCutin',false);show('yanivCutin',false);show('waiting',false);show('game',false);show('roomFinished',false);show('lobby',true);notice(message);}
 $('leaveRoom').onclick=async()=>{
  if(!room||publicState?.status!=='lobby'){notice('対戦中は退出できません');return;}
  const button=$('leaveRoom');button.disabled=true;
@@ -1035,22 +1096,25 @@ $('leaveRoom').onclick=async()=>{
   else notice('退出できません: '+(e?.message||String(e)));
  }finally{button.disabled=false;}
 };
-mountAccount({canLogout:()=>!room,onSignedOut:()=>{localStorage.removeItem(ROOM_KEY);location.reload();},onReady:async u=>{
+mountAccount({canLogout:()=>!room,onSignedOut:()=>{roomStorage.removeItem(ROOM_KEY);location.reload();},onReady:async u=>{
  uid=u.uid;const guest=u.isAnonymous;
- const oldAccount=localStorage.getItem('yanibu-account-uid');
- if((oldAccount&&oldAccount!==uid)||(!oldAccount&&!guest))localStorage.removeItem(ROOM_KEY);
- localStorage.setItem('yanibu-account-uid',uid);
- $('playerName').readOnly=!guest;$('playerName').value=guest?(localStorage.getItem('yanibu-guest-name')||'ゲスト'):u.displayName;$('connection').textContent=guest?'接続済み（ゲスト）':'ログイン済み';
+ const oldAccount=roomStorage.getItem('yanibu-account-uid');
+ if((oldAccount&&oldAccount!==uid)||(!oldAccount&&!guest))roomStorage.removeItem(ROOM_KEY);
+ roomStorage.setItem('yanibu-account-uid',uid);
+ $('playerName').readOnly=!guest;$('playerName').value=guest?(roomStorage.getItem('yanibu-guest-name')||'ゲスト'):u.displayName;$('connection').textContent=guest?'接続済み（ゲスト）':'ログイン済み';
  show('lobby',true);
- const last=localStorage.getItem(ROOM_KEY);
+ const last=roomStorage.getItem(ROOM_KEY),intent=lobbyIntent;
  if(last&&/^[0-9]{6}$/.test(last)){
-  try{const [snap,pSnap]=await Promise.all([get(ref(db,'rooms/'+last+'/members/'+uid)),get(ref(db,'rooms/'+last+'/public'))]);
+  notice('前回の部屋を確認中です。新しく作成することもできます。');
+  try{const [snap,pSnap]=await Promise.all([readLobby(ref(db,'rooms/'+last+'/members/'+uid)),readLobby(ref(db,'rooms/'+last+'/public'))]);
+   if(lobbyIntent!==intent||playerJoining||spectatorJoining||room)return;
    const p=pSnap.val();
    if(snap.exists()&&(p?.status==='lobby'||p?.players?.some(x=>x.uid===uid))){if(guest)$('playerName').value=snap.val().name||$('playerName').value;await joinRoom(last,false,true);}
-   else if(p&&['playing','done'].includes(p.status)){localStorage.removeItem(ROOM_KEY);await joinSpectator(last);}
-   else localStorage.removeItem(ROOM_KEY);
-  }catch(e){notice('自動復帰を確認できません。再接続ボタンを押してください。');}
+   else if(p&&['playing','done'].includes(p.status)){roomStorage.removeItem(ROOM_KEY);await joinSpectator(last);}
+   else{roomStorage.removeItem(ROOM_KEY);notice('ルームを新規作成するか、6桁の番号を入力してください。');}
+  }catch(e){if(lobbyIntent===intent&&!playerJoining&&!room)notice('自動復帰を確認できません。ルームを新規作成するか、再接続してください。');}
  }
 }});
-$('retryReconnect').onclick=()=>{if(spectating&&!roomExpired){joinSpectator(room);return;}if(roomExpired){resetRoomUI('終了済みの部屋から退出しました。');return;}const code=room||localStorage.getItem(ROOM_KEY);if(code)joinRoom(code,false,true);else notice('復帰できるルームがありません');};
+$('retryReconnect').onclick=()=>{if(spectating&&!roomExpired){joinSpectator(room);return;}if(roomExpired){resetRoomUI('終了済みの部屋から退出しました。');return;}const code=room||roomStorage.getItem(ROOM_KEY);if(code)joinRoom(code,false,true);else notice('復帰できるルームがありません');};
 </script></body></html>
+
