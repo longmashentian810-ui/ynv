@@ -102,7 +102,7 @@ body.spectator-mode #game .card{cursor:default}
 <div class="panel"><div class="row"><div><strong>山札</strong><div class="card back" id="deckCard">🂠</div><small id="deckCount"></small><small id="deckPickupHint" class="pickup-tag hidden">取得可能</small></div><div><strong>場札</strong><div id="faceCards" class="cards"></div></div><div id="bonusTable" class="hidden"><strong id="bonusTableTitle">追加精算札</strong><div class="bonus-backs"><div class="card back" aria-label="裏向きの追加札1">🂠</div><div class="card back" aria-label="裏向きの追加札2">🂠</div></div></div></div><div class="row player-only"><button id="drawDeck">山札から引く</button><button id="drawFace">捨てる前の場札を取る</button></div></div>
 <div class="panel"><div id="status" class="status"></div><div class="player-only"><h3>自分の手札 <span id="myCount"></span></h3><div class="row"><button id="sortHand">数字の大きい順に並べる：OFF</button></div><div id="myHand" class="cards"></div><div class="row"><button id="discard">選択したカードを捨てる</button><button id="yaniv">ヤニブ宣言</button></div></div><details class="rules-help player-only"><summary>遊び方</summary><small>自分のターンの開始時、手札合計が5点以下ならヤニブを宣言できます。最初の1周目に捨てる前のヤニブが成功すると天和です。天和は対戦相手全員から、各人との手札合計の差×現在レート×2を受け取ります。返された場合は通常のヤニブ返しが成立します。宣言者以下かつ相手の中で手札合計が最小の人だけが返し成功です。最小点数が同点の相手が複数いる場合、宣言者の支払額をその人たちで均等分配します。50点未満の端数は出さず、余った50点単位を抽選で配ります。捨てる場合はカードを選択 → 捨てる → 山札または捨てる前の場札から1枚取ります。</small></details></div>
 <div id="result" class="panel hidden"><h2>ゲーム結果</h2><div id="resultHostState" class="host-state" role="status"></div><div id="resultText"></div><div class="result-footer"><p id="countdown" class="status"></p><button id="resultOk" class="player-only">次のゲームへ</button><button id="spectatorResultJoin" type="button" class="hidden">次のゲームから参加</button><button id="spectatorResultExit" type="button" class="hidden">観戦終了</button><small id="resultFooterHint">全員確認で即開始／未確認でも10秒後に開始</small></div></div></section><section id="roomFinished" class="closed-panel hidden"><h2 id="finishedTitle">部屋の対戦が終了しました</h2><div id="finishedScore"></div><p id="finishedMessage"></p><button id="backLobby" type="button">ロビー画面へ戻る</button></section>
-<section id="ledgerPanel" class="ledger-panel hidden"><div class="ledger-head"><h3>📋 対戦履歴・精算表</h3><div class="ledger-actions"><button id="copySettlement" type="button">精算表をコピー</button><button id="downloadHistory" type="button">履歴CSV</button></div></div><div id="ledgerSummary"></div><h4>精算表（部屋の開始からの累計）</h4><div id="settlementTable" class="ledger-scroll"></div><p class="ledger-meta">プラスは受取額、マイナスは支払額です。退出した人も部屋が終了するまで表示します。現金の受け渡しは未処理です。</p><h4>精算の送金先（相殺後）</h4><div id="settlementTransfers"></div><h4>ゲーム別の対戦履歴</h4><div id="historyList" class="history-list"></div></section><div class="panel" id="recoveryPanel"><strong>接続・進行状況</strong><div id="recoveryStatus">参加後に表示します</div><div id="hostPassControls" class="hidden"><label for="hostPassTarget">ホスト交代先</label><select id="hostPassTarget"></select><button id="hostPass" type="button">ホストを交代</button></div><button id="hostClaim" type="button" class="hidden">ホストを引き継ぐ</button><button id="retryReconnect" type="button">ルームに再接続する</button><button id="forgetRoom" type="button">前回の部屋への自動復帰を解除</button></div><div class="panel"><strong>お知らせ</strong><div id="notice" aria-live="polite">ルームに参加してください。</div></div></main>
+<section id="ledgerPanel" class="ledger-panel hidden"><div class="ledger-head"><h3>📋 対戦履歴・精算表</h3><div class="ledger-actions"><button id="copySettlement" type="button">精算表をコピー</button><button id="downloadHistory" type="button">履歴CSV</button></div></div><div id="ledgerSummary"></div><h4>精算表（部屋の開始からの累計）</h4><div id="settlementTable" class="ledger-scroll"></div><p class="ledger-meta">プラスは受取額、マイナスは支払額です。退出した人も部屋が終了するまで表示します。ルーム内の累計はレーキ控除前です。確定後の控除は共通通算成績で確認できます。</p><h4>精算の送金先（相殺後）</h4><div id="settlementTransfers"></div><h4>ゲーム別の対戦履歴</h4><div id="historyList" class="history-list"></div></section><div class="panel" id="recoveryPanel"><strong>接続・進行状況</strong><div id="recoveryStatus">参加後に表示します</div><div id="hostPassControls" class="hidden"><label for="hostPassTarget">ホスト交代先</label><select id="hostPassTarget"></select><button id="hostPass" type="button">ホストを交代</button></div><button id="hostClaim" type="button" class="hidden">ホストを引き継ぐ</button><button id="retryReconnect" type="button">ルームに再接続する</button><button id="forgetRoom" type="button">前回の部屋への自動復帰を解除</button></div><div class="panel"><strong>お知らせ</strong><div id="notice" aria-live="polite">ルームに参加してください。</div></div></main>
 <script type="module">
 import {accountAuth,mountAccount} from './account.js';
 import {getDatabase,ref,get,set,update,onValue,onChildAdded,push,remove,runTransaction,onDisconnect,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
@@ -261,6 +261,7 @@ async function publish(doneAction=null,admissions=[]){
   // Only a server-acknowledged baseline is safe for subsequent patches.
   if(room===code&&hostToken===token&&!roomExpired){
    publishedSnapshot={room:code,token,data:next};lastLeaseRenew=Date.now();
+    if(state.status==='done'&&state.result?.finalized)void syncCompletedRounds();
   }
  }catch(e){
   if(room===code&&hostToken===token)publishedSnapshot=null;
@@ -744,6 +745,22 @@ const winnerText=receivers.length>1?`返し成立：${receivers.length}人｜合
 let html=`<div class="result-title">${r.reflected?'ヤニブ返し！':r.tenhou?'天和成立！':'ヤニブ成立！'}</div><p class="result-summary">${winnerText}｜レート ${s.rate}｜次の先手：${esc(s.players[r.winner]?.name||'?')}</p><div class="result-players${s.players.length===MAX_PLAYERS?' six-players':''}" style="--n:${s.players.length}">`;
 s.players.forEach((p,i)=>{const diff=r.deltas?.[i]??((i===r.winner?r.amount:0)-(i===r.payer?r.amount:0));const win=receivers.includes(i),loss=(r.payers||[]).includes(i)||diff<0;const cards=r.hands?.[i];html+=`<div class="result-person ${win?'win':loss?'loss':''}"><div class="result-person-top"><span class="result-role">${win?(r.reflected?'返し成功':'勝者'):loss?'支払':'増減なし'}</span><span class="result-person-name">${esc(p.name)}${p.uid===uid?'（自分）':''}${p.uid===r.declarerUid?'・宣言':''}</span><span class="result-delta">${r.bonus?.pending?'未確定':signed(diff)+'点'}</span></div><div class="result-person-bottom"><div class="result-hand">${Array.isArray(cards)?cards.map((c,j)=>`<span class="result-card suit-${suit(c).name}${i===r.bonus?.loser&&r.bonus.removed?.[j]?' cancelled':''}">${cardMarkup(c)}</span>`).join(''):'<small>手札記録なし</small>'}</div><div class="result-total">合計 <strong>${r.scores[i]}</strong><br>累計 ${signed(p.score)}</div></div></div>`;});$('resultText').innerHTML=html+'</div>'+bonusResultMarkup(s,r);const ack=Boolean(r.acks?.[uid]),pending=Boolean(r.bonus?.pending);$('resultOk').disabled=spectating||ack||pending;$('resultOk').textContent=pending?'追加札の公開待ち':ack?'確認済み ✓（他の人を待機中）':'次のゲームへ';$('resultFooterHint').textContent=spectating?(joinReserved?'参加予約中：空き次第次のゲームから参加します':'観戦中：プレイヤーの確認後に次のゲームへ'):pending?'2枚の公開後に得点確定・次のゲームへ':'全員確認で即開始／未確認でも10秒後に開始';updateCountdown();}
 }
+const statsBase='https://dobon-online-2sw1.onrender.com/api/stats/';
+async function statsRequest(path,body){
+ const u=auth.currentUser;if(!u)throw Error('ログインしてください');
+ const response=await fetch(statsBase+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+await u.getIdToken(),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',signal:AbortSignal.timeout(25000)});
+ const data=await response.json();if(!response.ok)throw Error(data.error||'管理設定の取得に失敗しました');return data;
+}
+let syncBusy=false;
+const syncedRounds=new Map();
+async function syncCompletedRounds(){
+ if(syncBusy||!host||!room||!state?.history?.length)return;
+ const code=room,done=syncedRounds.get(code)||new Set(),batch=state.history.map(x=>x.round).filter(x=>!done.has(x)).slice(0,30);
+ if(!batch.length)return;syncBusy=true;
+ try{const result=await statsRequest('yanibu-sync',{room:code,rounds:batch});for(const round of result.rounds||[])done.add(round);syncedRounds.set(code,done);}
+ catch(e){console.warn('成績同期を再試行します',e.message);}finally{syncBusy=false;}
+}
+setInterval(()=>void syncCompletedRounds(),10000);
 async function joinRoom(code,create=false,resume=false){
  if(!uid||!auth.currentUser){notice('ログインまたはゲスト接続してください');return;}
  if(spectatorJoining||spectating||playerJoining){notice('接続処理中です。完了までお待ちください。');return;}
@@ -754,6 +771,7 @@ async function joinRoom(code,create=false,resume=false){
  const slow=setTimeout(()=>notice('Firebaseの応答を待っています（'+stage+'）。通信を確認し、完了までお待ちください。'),11000);
  try{
   notice(create?'ルームを作成しています…':'ルームに接続しています…');
+  if(!resume&&!auth.currentUser.isAnonymous&&(await statsRequest('play-access?game=yanibu')).spectatorOnly)throw Error('ヤニブは観戦専用です。観戦ボタンをご利用ください。');
   await waitForLobbyConnection();
   roomExpired=false;presenceReady=false;presenceOnline={};aloneSince=0;room=requested;
   const name=$('playerName').value.trim().slice(0,18)||'プレイヤー';
@@ -771,6 +789,7 @@ async function joinRoom(code,create=false,resume=false){
    if(!expired.exists()&&p.status!=='closed'){try{await set(path('expiration'),{at:serverTimestamp()});}catch(e){const check=await readLobby(path('expiration'));if(!check.exists())throw Error('部屋の終了を確認できません。自動復帰を解除して再試行してください');}}
    if(resume){showExpired(p);}else{resetRoomUI('この部屋は終了しています。新しい部屋を作成してください。');}return;
   }
+  if(resume&&p.status==='lobby'&&!auth.currentUser.isAnonymous&&(await statsRequest('play-access?game=yanibu')).spectatorOnly){resetRoomUI('ヤニブは観戦専用です');await joinSpectator(requested);return;}
   if(resume&&p.status!=='lobby'&&!p.players?.some(x=>x.uid===uid)){resetRoomUI('前回の部屋からは退出済みです。');return;}
   if(p.status!=='lobby'&&!resume)throw Error('対戦開始後の新規参加はできません');
   stage='参加者の確認';
@@ -912,6 +931,7 @@ async function toggleJoinReservation(){
    if(roomStorage.getItem(ROOM_KEY)===code)roomStorage.removeItem(ROOM_KEY);
    notice('参加予約を取り消しました。観戦を続けられます。');
   }else{
+   if(!auth.currentUser.isAnonymous&&(await statsRequest('play-access?game=yanibu')).spectatorOnly)throw Error('ヤニブは観戦専用です。参加予約はできません。');
    const rate=Number(s.baseRate||50);
    if((rate!==50||bonusMode(s)!=='off')&&!confirm(`基本レート：${rate}点
 ${rateDescription(s)}
@@ -955,7 +975,7 @@ $('spectatorExit').onclick=$('spectatorResultExit').onclick=()=>leaveSpectator()
 function code(){const n=new Uint32Array(1);crypto.getRandomValues(n);return String(n[0]%1000000).padStart(6,'0')}
 $('create').onclick=()=>{lobbyIntent++;try{void joinRoom(code(),true);}catch(e){notice(lobbyError(e,'ルーム番号の生成'));}};
 $('join').onclick=()=>{lobbyIntent++;void joinRoom($('roomCode').value,false);};
-$('startGame').onclick=async()=>{if(startingGame||publicState?.status!=='lobby')return;startingGame=true;try{if(roomExpired||expiryReason(publicState))throw Error('この部屋は終了しています');if(!host)throw Error('ホストだけが開始できます');const players=Object.entries(members).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>MAX_PLAYERS)throw Error('2〜6人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}const firstStarterUid=players[Math.floor(Math.random()*players.length)].uid;state=initialGame(players,1,null,firstStarterUid,Number(publicState?.baseRate||50),null,rateOptions(publicState));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}finally{startingGame=false;drain();}};
+$('startGame').onclick=async()=>{if(startingGame||publicState?.status!=='lobby')return;startingGame=true;try{if(roomExpired||expiryReason(publicState))throw Error('この部屋は終了しています');if(!host)throw Error('ホストだけが開始できます');const restricted=new Set((await statsRequest('game-settings?room='+encodeURIComponent(room))).stopped||[]);if(restricted.has(uid))throw Error('ホストが観戦専用です。退出して別の参加者にホストを引き継いでください');const players=Object.entries(members).filter(([id])=>!restricted.has(id)).sort((a,b)=>a[1].joinedAt-b[1].joinedAt).map(([id,m])=>({uid:id,name:m.name}));if(players.length<2||players.length>MAX_PLAYERS)throw Error('2〜6人で開始してください');if(players[0].uid!==uid){const me=players.find(p=>p.uid===uid);players.splice(players.indexOf(me),1);players.unshift(me);}const firstStarterUid=players[Math.floor(Math.random()*players.length)].uid;state=initialGame(players,1,null,firstStarterUid,Number(publicState?.baseRate||50),null,rateOptions(publicState));state.hostUid=uid;hostToken=publicState.hostToken||instanceToken();state.hostToken=hostToken;await publish();watchActions();}catch(e){notice(e.message)}finally{startingGame=false;drain();}};
 async function sendAction(a){if(spectating||roomExpired||expiryReason(publicState)||!room||!publicState)return;try{await push(path('actions/'+uid),{...a,round:a.round??publicState.round});}catch(e){notice('操作送信に失敗: '+e.message)}}
 $('discard').onclick=()=>{const indices=[...selected];const cards=indices.map(i=>ownHand[i]);if(!valid(cards)){notice('捨てる組み合わせが不正です');return}sendAction({type:'discard',indices});selected.clear()};$('drawDeck').onclick=()=>sendAction({type:'draw',source:'deck'});$('drawFace').onclick=()=>sendAction({type:'draw',source:'face'});$('yaniv').onclick=()=>sendAction({type:'yaniv'});
 function allPlayersAcknowledged(){return Boolean(state?.status==='done'&&state.result&&!state.result.bonus?.pending&&state.players.length>=2&&state.players.every(p=>state.result.acks?.[p.uid]===true));}
@@ -970,6 +990,7 @@ function selectAdmissions(previous,exiting,requests,board){
 async function startNextRound(){
  if(roomExpired||expiryReason(publicState)||startingNext||hostTransition||!host||!state||state.status!=='done'||!state.result||state.result.bonus?.pending||Date.now()<lastRoundRetry||!connectionOnline)return;
  startingNext=true;
+ void syncCompletedRounds();
  const original=structuredClone(state),code=room,token=hostToken;
  let committed=false;
  try{
@@ -979,7 +1000,10 @@ async function startNextRound(){
   if(room!==code||hostToken!==token||!host||roomExpired)return;
   const previous=original.players;
   const nextStarterUid=original.result.winnerUid||previous[original.result.winner]?.uid;
-  const exiting=original.exitPending||{};
+  const exiting={...(original.exitPending||{})};
+  const restricted=new Set((await statsRequest('game-settings?room='+encodeURIComponent(code))).stopped||[]);
+  if(room!==code||hostToken!==token||!host||roomExpired)return;
+  for(const id of restricted){if(previous.some(p=>p.uid===id))exiting[id]=true;delete requests[id];}
   const board=structuredClone(original.scoreBoard||{});
   const {survivors,admissions}=selectAdmissions(previous,exiting,requests,board);
   for(const p of previous)if(exiting[p.uid])board[p.uid]={name:p.name,score:p.score,departed:true};
